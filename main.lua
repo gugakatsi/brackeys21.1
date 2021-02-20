@@ -144,7 +144,7 @@ GravityBox.update = function(dt)
     gravity_point_y
   )
 
-  if is_bottom_colliding or top_colliding or is_right_colliding or is_left_colliding then
+  if is_bottom_colliding or is_top_colliding or is_right_colliding or is_left_colliding then
     local y_g, x_g = 0, 0
     -- check and top and bottom
     if is_bottom_colliding then
