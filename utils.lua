@@ -17,3 +17,73 @@ function segmentVsSegment(x1, y1, x2, y2, x3, y3, x4, y4)
   -- point of intersection
   return true, x1 + t1*dx1, y1 + t1*dy1
 end
+
+function checkCollision(a, b)
+    --With locals it's common usage to use underscores instead of camelCasing
+    local a_left = a.x
+    local a_right = a.x + a.width
+    local a_top = a.y
+    local a_bottom = a.y + a.height
+
+    local b_left = b.x
+    local b_right = b.x + b.width
+    local b_top = b.y
+    local b_bottom = b.y + b.height
+
+    --If Red's right side is further to the right than Blue's left side.
+    if a_right > b_left and
+    --and Red's left side is further to the left than Blue's right side.
+    a_left < b_right and
+    --and Red's bottom side is further to the bottom than Blue's top side.
+    a_bottom > b_top and
+    --and Red's top side is further to the top than Blue's bottom side then..
+    a_top < b_bottom then
+        --There is collision!
+        return true
+    else
+        --If one of these statements is false, return false.
+        return false
+    end
+end
+
+function convertColorRange(r, g, b, a)
+  return r / 255, g / 255, b / 255, a and a / 255
+end
+
+--[[
+    Recursive table printing function.
+    https://coronalabs.com/blog/2014/09/02/tutorial-printing-table-contents/
+]]
+function print_r ( t )
+    local print_r_cache={}
+    local function sub_print_r(t,indent)
+        if (print_r_cache[tostring(t)]) then
+            print(indent.."*"..tostring(t))
+        else
+            print_r_cache[tostring(t)]=true
+            if (type(t)=="table") then
+                for pos,val in pairs(t) do
+                    if (type(val)=="table") then
+                        print(indent.."["..pos.."] => "..tostring(t).." {")
+                        sub_print_r(val,indent..string.rep(" ",string.len(pos)+8))
+                        print(indent..string.rep(" ",string.len(pos)+6).."}")
+                    elseif (type(val)=="string") then
+                        print(indent.."["..pos..'] => "'..val..'"')
+                    else
+                        print(indent.."["..pos.."] => "..tostring(val))
+                    end
+                end
+            else
+                print(indent..tostring(t))
+            end
+        end
+    end
+    if (type(t)=="table") then
+        print(tostring(t).." {")
+        sub_print_r(t,"  ")
+        print("}")
+    else
+        sub_print_r(t,"  ")
+    end
+    print()
+end
