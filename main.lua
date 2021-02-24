@@ -1,18 +1,21 @@
-lume = require 'lume/lume'
+local lume = require 'lume/lume'
+local Timer = require 'knife.timer'
+local moonshine = require 'moonshine'
 
 require 'levels'
 require 'utils'
 
-local debug = true
+local debug = false
+local angular_acceleration_mode = true
 
 local gravity_point_x = love.graphics.getWidth()/2
 local gravity_point_y = love.graphics.getHeight() - 50
 local gravity_width = 900
 local gravity_height = 10
+local s_margin_x = 0
+local s_margin_y = 200
 
 local GravityBox = {}
-GravityBox.margin_y = 50
-GravityBox.margin_x = 200
 GravityBox.x = love.graphics.getWidth()/2
 GravityBox.y = love.graphics.getHeight()/2
 GravityBox.angular_vel = 0
@@ -39,48 +42,107 @@ Ball.current_color = nil
 Ball.color_stack = {}
 Ball.nested_color_stack = {}
 
+-- todo make it much abstract
+local EnemySkeleton = {}
+EnemySkeleton.static = true
+EnemySkeleton.currentRadius = 15
+EnemySkeleton.startingRadius = 15
+EnemySkeleton.endingRadius = 85
+EnemySkeleton.shrinkTime = 5
+EnemySkeleton.x = 50
+EnemySkeleton.y = 50
+
 -- for reseting level table
 local last_color_table = {}
 
 local function initAssets()
   gravity_box_sprite = love.graphics.newImage('assets/box.png')
+  background_sprite = love.graphics.newImage('assets/background.png')
+end
+
+local function initShaders()
+  effect = moonshine(moonshine.effects.vignette)
+  impulsive_effect = love.graphics.newShader[[
+     extern number curr_radius;
+     vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords) {
+       vec4 pixel = Texel(texture, texture_coords );
+       pixel.a = (100 - curr_radius + 70)/255;
+       return pixel * color;
+     }
+  ]]
+end
+
+local function initTweensAndTimers()
+  Timer.every(6, function()
+    Timer.tween(2.45, {
+      [EnemySkeleton] = {
+        currentRadius = EnemySkeleton.endingRadius
+      }
+    }):finish(function()
+      Timer.tween(2.45, {
+        [EnemySkeleton] = {
+          currentRadius = EnemySkeleton.startingRadius
+        }
+      })
+    end)
+  end)
 end
 
 function love.load()
   --
   math.randomseed(os.time())
+  -- init shaders
+  initShaders()
   -- assets etc...
   initAssets()
   -- curr level
   current_level = 1
   -- init player
+  table.insert(GravityBox.objects, get_new_impulsive_enemy(445, 175))
+  table.insert(GravityBox.objects, get_new_impulsive_enemy(445, 15))
   table.insert(GravityBox.objects, Ball)
+  -- init enemies and other mechanics
+  initTweensAndTimers()
 end
 
 function love.update(dt)
+  Timer.update(dt)
+  impulsive_effect:send("curr_radius", EnemySkeleton.currentRadius)
   GravityBox.update(dt)
 end
 
 function love.draw()
-  -- For Logs
-  if debug then
-    love.graphics.print(table.concat({
-      'Angle ' .. GravityBox.angle,
-      'Actual angle ' .. GravityBox.angle % (math.pi*2),
-      'Delta angle ' .. GravityBox.angle - GravityBox.prev_angle,
-      'Angular velocity ' .. GravityBox.angular_vel,
-      'Y gravity ' .. GravityBox.y_gravity,
-      'X gravity ' .. GravityBox.x_gravity,
-      'Is sticking ' .. Ball.sticking,
-      'X ' .. Ball.x,
-      'Y ' .. Ball.y,
-      'Delta X' .. Ball.x - gravity_point_x,
-      'Delta Y' .. Ball.y - gravity_point_y,
-    }, '\n'), 16, 16)
-  end
+  effect(function()
+    love.graphics.setColor(convertColorRange(29, 175, 163))
+    love.graphics.rectangle(
+      'fill',
+      0,
+      0,
+      900,
+      600
+    )
+    love.graphics.setColor(255, 255, 255, 255)
+    love.graphics.draw(background_sprite, 0, 0, 0)
+    -- For Logs
+    if debug then
+      love.graphics.print(table.concat({
+        'Angle ' .. GravityBox.angle,
+        'Actual angle ' .. GravityBox.angle % (math.pi*2),
+        'Delta angle ' .. GravityBox.angle - GravityBox.prev_angle,
+        'Angular velocity ' .. GravityBox.angular_vel,
+        'Y gravity ' .. GravityBox.y_gravity,
+        'X gravity ' .. GravityBox.x_gravity,
+        'Is sticking ' .. Ball.sticking,
+        'X ' .. Ball.x,
+        'Y ' .. Ball.y,
+        'Delta X' .. Ball.x - gravity_point_x,
+        'Delta Y' .. Ball.y - gravity_point_y,
+      }, '\n'), 16, 16)
+    end
 
-  --
-  GravityBox.draw()
+    --
+    GravityBox.draw()
+  end)
 end
 
 function love.wheelmoved(dx, dy)
@@ -106,7 +168,13 @@ GravityBox.draw = function()
   drawLevel(levels[current_level])
 
   for k, o in pairs(GravityBox.objects) do
-    o.draw(o.x + 200, o.y + 50)
+    if o.static then
+      love.graphics.setShader(impulsive_effect)
+      draw_impulsive_enemy(o)
+      love.graphics.setShader()
+    else
+      o.draw(o.x + s_margin_x, o.y + s_margin_y)
+    end
   end
 
   -- debug
@@ -116,12 +184,16 @@ GravityBox.draw = function()
 end
 
 GravityBox.update = function(dt)
+  -- angular accel
+  GravityBox.angle = GravityBox.angle + GravityBox.angular_vel * dt
+  GravityBox.angular_vel = GravityBox.angular_vel - GravityBox.angular_vel * math.min(dt * 1.5, 0.0150)
+
   -- check raycasts for intersection
   local is_bottom_colliding, bx1, by1 = segmentVsSegment(
-    (Ball.x + 200),
-    (Ball.y + 50),
-    (Ball.x + 200) + math.cos(GravityBox.angle + math.rad(90)) * 900,
-    (Ball.y + 50) + math.sin(GravityBox.angle + math.rad(90)) * 900,
+    (Ball.x + s_margin_x),
+    (Ball.y + s_margin_y),
+    (Ball.x + s_margin_x) + math.cos(GravityBox.angle + math.rad(90)) * 900,
+    (Ball.y + s_margin_y) + math.sin(GravityBox.angle + math.rad(90)) * 900,
     0,
     gravity_point_y,
     900,
@@ -129,10 +201,10 @@ GravityBox.update = function(dt)
   )
 
   local is_top_colliding, tx1, ty1 = segmentVsSegment(
-    (Ball.x + 200),
-    (Ball.y + 50),
-    (Ball.x + 200) - math.cos(GravityBox.angle + math.rad(90)) * 900,
-    (Ball.y + 50) - math.sin(GravityBox.angle + math.rad(90)) * 900,
+    (Ball.x + s_margin_x),
+    (Ball.y + s_margin_y),
+    (Ball.x + s_margin_x) - math.cos(GravityBox.angle + math.rad(90)) * 900,
+    (Ball.y + s_margin_y) - math.sin(GravityBox.angle + math.rad(90)) * 900,
     0,
     gravity_point_y,
     900,
@@ -140,10 +212,10 @@ GravityBox.update = function(dt)
   )
 
   local is_left_colliding, lx1, ly1 = segmentVsSegment(
-    (Ball.x + 200),
-    (Ball.y + 50),
-    (Ball.x + 200) - math.cos(GravityBox.angle + math.rad(180)) * 900,
-    (Ball.y + 50) - math.sin(GravityBox.angle + math.rad(180)) * 900,
+    (Ball.x + s_margin_x),
+    (Ball.y + s_margin_y),
+    (Ball.x + s_margin_x) - math.cos(GravityBox.angle + math.rad(180)) * 900,
+    (Ball.y + s_margin_y) - math.sin(GravityBox.angle + math.rad(180)) * 900,
     0,
     gravity_point_y,
     900,
@@ -151,10 +223,10 @@ GravityBox.update = function(dt)
   )
 
   local is_right_colliding, rx1, ry1 = segmentVsSegment(
-    (Ball.x + 200),
-    (Ball.y + 50),
-    (Ball.x + 200) + math.cos(GravityBox.angle + math.rad(180)) * 900,
-    (Ball.y + 50) + math.sin(GravityBox.angle + math.rad(180)) * 900,
+    (Ball.x + s_margin_x),
+    (Ball.y + s_margin_y),
+    (Ball.x + s_margin_x) + math.cos(GravityBox.angle + math.rad(180)) * 900,
+    (Ball.y + s_margin_y) + math.sin(GravityBox.angle + math.rad(180)) * 900,
     0,
     gravity_point_y,
     900,
@@ -193,29 +265,21 @@ GravityBox.update = function(dt)
 end
 
 GravityBox.calculateGravity = function(dx, dy)
-  GravityBox.prev_delta_angle = GravityBox.angle - GravityBox.prev_angle
-  GravityBox.prev_angle = GravityBox.angle
-  GravityBox.angle = GravityBox.angle + (dy * 0.1)
-
-  GravityBox.prev_x_gravity = GravityBox.x_gravity
-  GravityBox.prev_y_gravity = GravityBox.y_gravity
-
-  local x_dy, y_dy = dy, dy
-  local delta_angle = GravityBox.angle - GravityBox.prev_angle
-  GravityBox.angular_vel = GravityBox.angular_vel + delta_angle
-
-  if delta_angle > GravityBox.prev_delta_angle or delta_angle < GravityBox.prev_delta_angle then
-
-  end
-
-  -- if Ball.isInAir() then
-  --   GravityBox.x_gravity = GravityBox.x_gravity + dy * 2
-  --   GravityBox.y_gravity = GravityBox.y_gravity - dy * 2
-  -- else
-  --   Ball.sticking = 0
-  --   GravityBox.x_gravity = GravityBox.x_gravity + dy * 10
-  --   GravityBox.y_gravity = GravityBox.y_gravity - dy * 10
+  -- GravityBox.prev_delta_angle = GravityBox.angle - GravityBox.prev_angle
+  -- GravityBox.prev_angle = GravityBox.angle
+  -- GravityBox.angle = GravityBox.angle + (dy * 0.1)
+  --
+  -- GravityBox.prev_x_gravity = GravityBox.x_gravity
+  -- GravityBox.prev_y_gravity = GravityBox.y_gravity
+  --
+  -- local x_dy, y_dy = dy, dy
+  -- local delta_angle = GravityBox.angle - GravityBox.prev_angle
+  -- GravityBox.angular_vel = GravityBox.angular_vel + delta_angle
+  --
+  -- if delta_angle > GravityBox.prev_delta_angle or delta_angle < GravityBox.prev_delta_angle then
+  --
   -- end
+  GravityBox.angular_vel = GravityBox.angular_vel + 0.5 * dy
 end
 
 Ball.isInAir = function()
@@ -239,27 +303,27 @@ Ball.update = function(dt)
 
   -- gravity
   local o = Ball
-  if (o.y + 50) <= 525 and (o.y + 50) >= 50 then
+  if (o.y + s_margin_y) <= 400 and (o.y + s_margin_y) >= 175 then
     o.y = o.y + GravityBox.y_gravity * dt
   else
     o.sticking = 1
-    if (o.y + 50) >= 525 then
+    if (o.y + s_margin_y) >= 400 then
       o.y = o.y - 2
       GravityBox.y_gravity = 0
-    elseif (o.y + 50) <= 50 then
+    elseif (o.y + s_margin_y) <= 200 then
       o.y = o.y + 2
       GravityBox.y_gravity = 0
     end
   end
 
-  if (o.x + 200) >= 210 and (o.x + 200) <= 675 then
+  if (o.x + s_margin_x) >= 325 and (o.x + s_margin_x) <= 550 then
     o.x = o.x + GravityBox.x_gravity * dt
   else
     o.sticking = 1
-    if (o.x + 200) <= 210 then
+    if (o.x + s_margin_x) <= 325 then
       o.x = o.x + 2
       GravityBox.x_gravity = 0
-    elseif (o.x + 200) >= 675 then
+    elseif (o.x + s_margin_x) >= 475 then
       o.x = o.x - 2
       GravityBox.x_gravity = 0
     end
@@ -341,8 +405,8 @@ end
 
 Ball.handleColorCollision = function(index, object, dt)
   if checkCollision({
-    x = Ball.x + 200,
-    y = Ball.y + 50,
+    x = Ball.x + s_margin_x,
+    y = Ball.y + s_margin_y,
     width = Ball.width,
     height = Ball.height
   }, object) then
@@ -352,23 +416,27 @@ Ball.handleColorCollision = function(index, object, dt)
     if Ball.current_color ~= nil then
       local current_color_index = lume.find(levels[current_level].static_objects[1].recipe, Ball.current_color)
       local collided_color_index = lume.find(levels[current_level].static_objects[1].recipe, object.id)
-      if (current_color_index - collided_color_index) == -1 then
+      if checkIfIsCorrectColor(object.id) then
+        print('yei')
         save_as_last_color_table(levels[current_level].static_objects)
         table.remove(levels[current_level].static_objects, index)
         Ball.current_color = object.id
-        table.insert(Ball.color_stack, #Ball.color_stack + 1,object.id)
+        table.insert(Ball.color_stack, object.id)
       else
+        print('nei')
         local last_color_table = get_last_color_table()
         levels[current_level].static_objects = last_color_table
         Ball.current_color = Ball.color_stack[#Ball.color_stack - 1] -- maybe throws error
-        -- table.remove(Ball.color_stack, #Ball.color_stack)
+        print(Ball.current_color)
+        table.remove(Ball.color_stack, #Ball.color_stack)
         save_as_last_color_table(levels[current_level].static_objects)
       end
     else
-      Ball.current_color = object.id
-      table.insert(Ball.color_stack, #Ball.color_stack + 1, object.id)
-      table.remove(levels[current_level].static_objects, index)
+      print('n1')
       save_as_last_color_table(levels[current_level].static_objects)
+      Ball.current_color = object.id
+      table.insert(Ball.color_stack, object.id)
+      table.remove(levels[current_level].static_objects, index)
     end
   end
 end
@@ -379,7 +447,27 @@ Ball.handlePortalCollision = function(index, object, dt)
 end
 
 -- Level and Enemy stuff
+-- Enemy
+function get_new_impulsive_enemy(x, y)
+  local imp_enemy = copy(EnemySkeleton)
+  imp_enemy.x = x
+  imp_enemy.y = y
+  return imp_enemy
+end
 
+function draw_impulsive_enemy(imp_enemy)
+  love.graphics.circle(
+    'fill',
+    imp_enemy.x + s_margin_x,
+    imp_enemy.y + s_margin_y,
+    EnemySkeleton.currentRadius
+  )
+end
+
+function update_impulsive_enemy(imp_enemy, dt)
+end
+
+-- Level/map
 function drawColorObject(object)
   local r, g, b, a = object.color()
   love.graphics.setColor(convertColorRange(r, g, b, a))
@@ -428,8 +516,28 @@ function drawLevel(level)
 end
 
 -- Utilities
+function checkIfIsCorrectColor(color)
+  local recipe = levels[current_level].static_objects[1].recipe
+  local possible_color_stack = (copy(Ball.color_stack))
+  table.insert(possible_color_stack, #possible_color_stack, color)
+
+  for k, v in pairs(recipe) do
+    for i = #possible_color_stack, 1, -1 do
+      local v1 = possible_color_stack[i]
+      local recipe_virtual_index = #possible_color_stack - k
+      print('index ' .. recipe_virtual_index)
+
+      if v ~= v1 and v1 ~= nil and i == recipe_virtual_index then
+        print('^compared - ' .. v .. ' - ' .. v1)
+        return false
+      end
+    end
+  end
+  return true
+end
+
 function save_as_last_color_table(table)
-  last_color_table = table
+  last_color_table = copy(table)
 end
 
 function get_last_color_table()
