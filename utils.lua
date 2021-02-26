@@ -18,6 +18,32 @@ function segmentVsSegment(x1, y1, x2, y2, x3, y3, x4, y4)
   return true, x1 + t1*dx1, y1 + t1*dy1
 end
 
+-- Circle vs rectangle , rectangle vs rectnagle aabb collisions
+function pointOnBox(px, py, x, y, hw, hh)
+  local qx, qy = px - x, py - y
+  if qx > hw then
+    qx = hw
+  elseif qx < -hw then
+    qx = -hw
+  end
+  if qy > hh then
+    qy = hh
+  elseif qy < -hh then
+    qy = -hh
+  end
+  return qx + x, qy + y
+end
+
+function pointInCircle(px, py, cx, cy, r)
+  local dx, dy = px - cx, py - cy
+  return dx*dx + dy*dy <= r*r
+end
+
+function circleVsBox(cx, cy, cr, x, y, hw, hh)
+  local qx, qy = pointOnBox(cx, cy, x, y, hw, hh)
+  return pointInCircle(qx, qy, cx, cy, cr)
+end
+
 function checkCollision(a, b)
     --With locals it's common usage to use underscores instead of camelCasing
     local a_left = a.x

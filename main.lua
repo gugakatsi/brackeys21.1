@@ -5,7 +5,7 @@ local moonshine = require 'moonshine'
 require 'levels'
 require 'utils'
 
-local debug = true
+local debug = false
 local angular_acceleration_mode = true
 
 local gravity_point_x = love.graphics.getWidth()/2
@@ -36,14 +36,15 @@ Ball.sticking = 0
 Ball.x = 500
 Ball.y = 16
 Ball.angle = 0
-Ball.width = 25
-Ball.height = 25
+Ball.width = 15
+Ball.height = 15
 Ball.current_color = nil
 Ball.color_stack = {}
 Ball.nested_color_stack = {}
 
 -- todo make it much abstract
 local EnemySkeleton = {}
+EnemySkeleton.type = 'impulsive'
 EnemySkeleton.static = true
 EnemySkeleton.currentRadius = 15
 EnemySkeleton.startingRadius = 15
@@ -52,7 +53,19 @@ EnemySkeleton.shrinkTime = 5
 EnemySkeleton.x = 50
 EnemySkeleton.y = 50
 
+local linearEnemySkeleton = {}
+linearEnemySkeleton.type = 'linear'
+linearEnemySkeleton.static = true
+linearEnemySkeleton.startingY = 120
+linearEnemySkeleton.endingY = 480
+linearEnemySkeleton.movementTime = 5
+linearEnemySkeleton.x = 500
+linearEnemySkeleton.y = 150
+linearEnemySkeleton.width = 50
+linearEnemySkeleton.height = 100
+
 -- for reseting level table
+local root_color_table = {}
 local last_color_table = {}
 
 local function initAssets()
@@ -70,6 +83,7 @@ local function initShaders()
        return pixel * color;
      }
   ]]
+
   invert_effect = love.graphics.newShader[[
      vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords) {
        vec4 pixel = Texel(texture, texture_coords);
@@ -104,6 +118,21 @@ local function initTweensAndTimers()
       })
     end)
   end)
+
+  -- linear enemy
+  Timer.every(5, function()
+    Timer.tween(2.45, {
+      [linearEnemySkeleton] = {
+        y = linearEnemySkeleton.endingY,
+      }
+    }):finish(function()
+      Timer.tween(2.45, {
+        [linearEnemySkeleton] = {
+          y = linearEnemySkeleton.startingY,
+        }
+      })
+    end)
+  end)
 end
 
 function love.load()
@@ -115,9 +144,11 @@ function love.load()
   initAssets()
   -- curr level
   current_level = 1
+  root_color_table = copy(levels[current_level].static_objects)
+  save_as_last_color_table(levels[current_level].static_objects)
   -- init player
   table.insert(GravityBox.objects, get_new_impulsive_enemy(445, 175))
-  table.insert(GravityBox.objects, get_new_impulsive_enemy(445, 15))
+  table.insert(GravityBox.objects, linearEnemySkeleton)
   table.insert(GravityBox.objects, Ball)
   -- init enemies and other mechanics
   initTweensAndTimers()
@@ -188,7 +219,11 @@ GravityBox.draw = function()
   for k, o in pairs(GravityBox.objects) do
     if o.static then
       love.graphics.setShader(impulsive_effect)
-      draw_impulsive_enemy(o)
+      if o.type == 'impulsive' then
+        draw_impulsive_enemy(o)
+      else
+        draw_linear_enemy(o)
+      end
       love.graphics.setShader()
     else
       o.draw(o.x + s_margin_x, o.y + s_margin_y)
@@ -315,6 +350,37 @@ Ball.update = function(dt)
         Ball.handleColorCollision(index, object, dt)
       elseif object.item_name == 'portal' then
         Ball.handlePortalCollision(index, object, dt)
+      end
+    end
+  end
+
+  -- temporarily enemy hack
+  for k, o in pairs(GravityBox.objects) do
+    if o.type == 'impulsive' then
+      local is_c_colliding = circleVsBox(
+        o.x + s_margin_x,
+        o.y + s_margin_y,
+        o.currentRadius,
+        Ball.x + s_margin_x,
+        Ball.y + s_margin_y,
+        Ball.width/2,
+        Ball.height/2
+      )
+      if is_c_colliding then
+        Ball.current_color = nil
+        Ball.color_stack = {}
+        levels[current_level].static_objects = root_color_table
+      end
+    elseif o.type == 'linear' then
+      if checkCollision({
+        x = Ball.x + s_margin_x,
+        y = Ball.y + s_margin_y,
+        width = Ball.width,
+        height = Ball.height
+      }, o) then
+        Ball.current_color = nil
+        Ball.color_stack = {}
+        levels[current_level].static_objects = root_color_table
       end
     end
   end
@@ -495,6 +561,16 @@ end
 function update_impulsive_enemy(imp_enemy, dt)
 end
 
+function draw_linear_enemy(lin_enemy)
+  love.graphics.rectangle(
+    'fill',
+    lin_enemy.x,
+    lin_enemy.y,
+    50,
+    100
+  )
+end
+
 -- Level/map
 function drawColorObject(object)
   local r, g, b, a = object.color()
@@ -555,6 +631,7 @@ function checkIfIsCorrectColor(color)
 
   local compare_recipe = lume.slice(recipe, 1, #possible_color_stack)
   local s1, s2 = table.concat(possible_color_stack, ''), table.concat(compare_recipe)
+
   print(s1 .. ' ---- ' .. s2)
   if s2 ~= s1 then
     return false
@@ -570,6 +647,9 @@ function revert_table(t)
   end
   print_r(reverted_table)
   return reverted_table
+end
+
+function reset_stat_table()
 end
 
 function save_as_last_color_table(table)
