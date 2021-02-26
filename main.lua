@@ -5,7 +5,7 @@ local moonshine = require 'moonshine'
 require 'levels'
 require 'utils'
 
-local debug = false
+local debug = true
 local angular_acceleration_mode = true
 
 local gravity_point_x = love.graphics.getWidth()/2
@@ -68,6 +68,24 @@ local function initShaders()
        vec4 pixel = Texel(texture, texture_coords );
        pixel.a = (100 - curr_radius + 70)/255;
        return pixel * color;
+     }
+  ]]
+  invert_effect = love.graphics.newShader[[
+     vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords) {
+       vec4 pixel = Texel(texture, texture_coords);
+
+       if (mod(texture_coords.x*10, 2) == 0) {
+         pixel.r = 0;
+         pixel.g = 0;
+         pixel.b = 0;
+         pixel.a = 1;
+       } else {
+         pixel.r = 1;
+         pixel.g = 1;
+         pixel.b = 1;
+         pixel.a = 1;
+       }
+       return pixel;
      }
   ]]
 end
@@ -398,6 +416,14 @@ Ball.draw = function(x, y)
       x - math.cos(GravityBox.angle + math.rad(180)) * 900,
       y - math.sin(GravityBox.angle + math.rad(180)) * 900
     )
+
+    -- test
+    -- love.graphics.line(
+    --   x,
+    --   y,
+    --   x - math.cos(GravityBox.angle + math.rad(135)) * 900,
+    --   y - math.sin(GravityBox.angle + math.rad(135)) * 900
+    -- )
   end
 
   love.graphics.setColor(255, 255, 255, 255)
@@ -417,22 +443,24 @@ Ball.handleColorCollision = function(index, object, dt)
       local current_color_index = lume.find(levels[current_level].static_objects[1].recipe, Ball.current_color)
       local collided_color_index = lume.find(levels[current_level].static_objects[1].recipe, object.id)
       if checkIfIsCorrectColor(object.id) then
-        print('yei')
         save_as_last_color_table(levels[current_level].static_objects)
         table.remove(levels[current_level].static_objects, index)
         Ball.current_color = object.id
         table.insert(Ball.color_stack, object.id)
+
+        print('Ball stack on right')
+        print_r(Ball.color_stack)
       else
-        print('nei')
         local last_color_table = get_last_color_table()
         levels[current_level].static_objects = last_color_table
         Ball.current_color = Ball.color_stack[#Ball.color_stack - 1] -- maybe throws error
-        print(Ball.current_color)
         table.remove(Ball.color_stack, #Ball.color_stack)
         save_as_last_color_table(levels[current_level].static_objects)
+
+        print('Ball stack on wrong')
+        print_r(Ball.color_stack)
       end
     else
-      print('n1')
       save_as_last_color_table(levels[current_level].static_objects)
       Ball.current_color = object.id
       table.insert(Ball.color_stack, object.id)
@@ -518,22 +546,30 @@ end
 -- Utilities
 function checkIfIsCorrectColor(color)
   local recipe = levels[current_level].static_objects[1].recipe
+
   local possible_color_stack = (copy(Ball.color_stack))
-  table.insert(possible_color_stack, #possible_color_stack, color)
+  table.insert(possible_color_stack, color)
 
-  for k, v in pairs(recipe) do
-    for i = #possible_color_stack, 1, -1 do
-      local v1 = possible_color_stack[i]
-      local recipe_virtual_index = #possible_color_stack - k
-      print('index ' .. recipe_virtual_index)
+  print('Before reverse')
+  print_r(possible_color_stack)
 
-      if v ~= v1 and v1 ~= nil and i == recipe_virtual_index then
-        print('^compared - ' .. v .. ' - ' .. v1)
-        return false
-      end
-    end
+  local compare_recipe = lume.slice(recipe, 1, #possible_color_stack)
+  local s1, s2 = table.concat(possible_color_stack, ''), table.concat(compare_recipe)
+  print(s1 .. ' ---- ' .. s2)
+  if s2 ~= s1 then
+    return false
   end
   return true
+end
+
+function revert_table(t)
+  local reverted_table = {}
+  for i = #t, 1, -1 do
+    print(t[i])
+    table.insert(reverted_table, t[i])
+  end
+  print_r(reverted_table)
+  return reverted_table
 end
 
 function save_as_last_color_table(table)
