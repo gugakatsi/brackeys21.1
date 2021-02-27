@@ -19,6 +19,32 @@ editorObjectSkeleton.object = nil
 editorObjectSkeleton.angle = 0
 
 -- todo make it much abstract
+local PortalSkeleton = {}
+PortalSkeleton.type = 'portal'
+PortalSkeleton.item_name = 'portal'
+PortalSkeleton.x = 32
+PortalSkeleton.y = 32
+PortalSkeleton.width = 35
+PortalSkeleton.height = 35
+PortalSkeleton.color = function() return 97, 56, 156 end
+PortalSkeleton.recipe = {
+  'red',
+  'green',
+  'blue',
+}
+PortalSkeleton.angle = 0
+
+local ColorSkeleton = {}
+ColorSkeleton.type = 'color'
+ColorSkeleton.item_name = 'color'
+ColorSkeleton.id = 'red'
+ColorSkeleton.color = function() return 254, 114, 114 end
+ColorSkeleton.x = 32
+ColorSkeleton.y = 32
+ColorSkeleton.width = 15
+ColorSkeleton.height = 15
+ColorSkeleton.angle = 0
+
 local EnemySkeleton = {}
 EnemySkeleton.type = 'impulsive'
 EnemySkeleton.static = true
@@ -52,6 +78,19 @@ SwingEnemySkeleton.angle = 0
 
 -- menu
 local possible_editor_objects = {}
+
+local function saveLevel()
+  local level = {
+    static_objects = {},
+    dynamic_objects = {}
+  }
+
+  for k, v in pairs(editorObjects) do
+    table.insert(level.static_objects, v.object)
+  end
+
+  table.save(level, 'test-levels.lua')
+end
 
 local function drawEditorMenu()
 end
@@ -111,6 +150,8 @@ local function onEditorDraw()
       draw_swing_enemy(currentEditObject.object)
     elseif currentEditObject.object.type == 'color' then
       drawColorObject(currentEditObject.object)
+    elseif currentEditObject.object.type == 'portal' then
+      drawPortalObject(currentEditObject.object)
     end
   end
 
@@ -123,6 +164,8 @@ local function onEditorDraw()
       draw_swing_enemy(o.object)
     elseif o.object.type == 'color' then
       drawColorObject(o.object)
+    elseif o.object.type == 'portal' then
+      drawPortalObject(o.object)
     end
   end
 end
@@ -155,14 +198,18 @@ local function onEditorKeyboardPress(key)
   elseif key == '3' then
     setEditorObject(SwingEnemySkeleton, love.mouse.getX(), love.mouse.getY())
   elseif key == '4' then
-    -- todo color
+    setEditorObject(ColorSkeleton, love.mouse.getX(), love.mouse.getY())
+  elseif key == '5' then
+    setEditorObject(PortalSkeleton, love.mouse.getX(), love.mouse.getY())
+  end
+
+  -- save to file
+  if key == 's' then
+    saveLevel()
   end
 end
 
 local function onEditorObjectDismiss()
-end
-
-local function saveLevel()
 end
 
 -- game game
@@ -766,11 +813,11 @@ end
 -- linear
 function calculateDirection(lin_enemy)
   local x, y
-  x = lin_enemy.x + math.cos(lin_enemy.angle + math.rad(90))
-  y = lin_enemy.y + math.sin(lin_enemy.angle + math.rad(90))
+  x = math.cos(lin_enemy.angle + math.rad(90))
+  y = math.sin(lin_enemy.angle + math.rad(90))
 
-  print('ox ' .. lin_enemy.x .. ' x ' .. x)
-  print('oy ' .. lin_enemy.y .. ' y ' .. y)
+  print('ox ' .. lin_enemy.x .. ' x ' .. math.abs(x))
+  print('oy ' .. lin_enemy.y .. ' y ' .. math.abs(y))
 end
 
 function draw_linear_enemy(lin_enemy)
