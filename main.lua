@@ -5,8 +5,168 @@ local moonshine = require 'moonshine'
 require 'levels'
 require 'utils'
 
-local debug = false
+-- editor and debugging
+local debug = true
 local angular_acceleration_mode = true
+
+local editor = false
+local editorObjects = {}
+local currentEditObject = nil
+local editorObjectSkeleton = {}
+editorObjectSkeleton.x = 32
+editorObjectSkeleton.y = 32
+editorObjectSkeleton.object = nil
+editorObjectSkeleton.angle = 0
+
+-- todo make it much abstract
+local EnemySkeleton = {}
+EnemySkeleton.type = 'impulsive'
+EnemySkeleton.static = true
+EnemySkeleton.currentRadius = 15
+EnemySkeleton.startingRadius = 15
+EnemySkeleton.endingRadius = 85
+EnemySkeleton.shrinkTime = 5
+EnemySkeleton.x = 50
+EnemySkeleton.y = 50
+
+local linearEnemySkeleton = {}
+linearEnemySkeleton.type = 'linear'
+linearEnemySkeleton.static = true
+linearEnemySkeleton.startingY = 120
+linearEnemySkeleton.endingY = 480
+linearEnemySkeleton.movementTime = 5
+linearEnemySkeleton.x = 500
+linearEnemySkeleton.y = 150
+linearEnemySkeleton.width = 50
+linearEnemySkeleton.height = 100
+linearEnemySkeleton.angle = 0
+
+local SwingEnemySkeleton = {}
+SwingEnemySkeleton.type = 'swing'
+SwingEnemySkeleton.static = true
+SwingEnemySkeleton.width = 100
+SwingEnemySkeleton.height = 25
+SwingEnemySkeleton.x = 460
+SwingEnemySkeleton.y = 225
+SwingEnemySkeleton.angle = 0
+
+-- menu
+local possible_editor_objects = {}
+
+local function drawEditorMenu()
+end
+
+local function setEditorObject(object, mx, my)
+  currentEditObject = copy(editorObjectSkeleton)
+  currentEditObject.x = mx
+  currentEditObject.y = my
+  currentEditObject.object = copy(object)
+  currentEditObject.angle = 0
+end
+
+local function dismissEditorObject()
+  currentEditObject = nil
+end
+
+local function onEditorUpdate(dt)
+  if currentEditObject ~= nil then
+    -- move object
+    currentEditObject.x, currentEditObject.y = love.mouse.getX(), love.mouse.getY()
+    currentEditObject.object.x, currentEditObject.object.y = love.mouse.getX(), love.mouse.getY()
+  end
+
+  if love.mouse.isDown(1) and currentEditObject == nil then
+    for k, o in pairs(editorObjects) do
+      local wh, hh
+
+      if o.object.type == 'impulsive' then
+        wh, hh = o.object.currentRadius/2, o.object.currentRadius/2
+      else
+        wh, hh = o.object.width/2, o.object.height/2
+      end
+
+      local clicked_on_editable_object = pointInBox(
+        love.mouse.getX(),
+        love.mouse.getY(),
+        o.object.x,
+        o.object.y,
+        wh,
+        hh
+      )
+
+      if clicked_on_editable_object then
+        currentEditObject = o
+      end
+    end
+  end
+end
+
+local function onEditorDraw()
+  if currentEditObject ~= nil then
+    if currentEditObject.object.type == 'linear' then
+      draw_linear_enemy(currentEditObject.object)
+    elseif currentEditObject.object.type == 'impulsive' then
+      draw_impulsive_enemy(currentEditObject.object)
+    elseif currentEditObject.object.type == 'swing' then
+      draw_swing_enemy(currentEditObject.object)
+    elseif currentEditObject.object.type == 'color' then
+      drawColorObject(currentEditObject.object)
+    end
+  end
+
+  for k, o in pairs(editorObjects) do
+    if o.object.type == 'linear' then
+      draw_linear_enemy(o.object)
+    elseif o.object.type == 'impulsive' then
+      draw_impulsive_enemy(o.object)
+    elseif o.object.type == 'swing' then
+      draw_swing_enemy(o.object)
+    elseif o.object.type == 'color' then
+      drawColorObject(o.object)
+    end
+  end
+end
+
+local function onEditorMouseWheel(dx, dy)
+  if currentEditObject ~= nil and currentEditObject.object.type ~= 'impulsive' then
+    currentEditObject.object.angle = currentEditObject.object.angle + dy * 0.1
+  end
+end
+
+local function onEditorKeyboardPress(key)
+  -- overall
+  if key == 'escape' then
+    if currentEditObject ~= nil then
+      table.insert(editorObjects, currentEditObject)
+      dismissEditorObject()
+    end
+  elseif key == 'delete' then
+    if currentEditObject ~= nil then
+      table.remove(editorObjects, lume.find(currentEditObject))
+      currentEditObject = nil
+    end
+  end
+
+  -- menu objects
+  if key == '1' then
+    setEditorObject(EnemySkeleton, love.mouse.getX(), love.mouse.getY())
+  elseif key == '2' then
+    setEditorObject(linearEnemySkeleton, love.mouse.getX(), love.mouse.getY())
+  elseif key == '3' then
+    setEditorObject(SwingEnemySkeleton, love.mouse.getX(), love.mouse.getY())
+  elseif key == '4' then
+    -- todo color
+  end
+end
+
+local function onEditorObjectDismiss()
+end
+
+local function saveLevel()
+end
+
+-- game game
+local game_state = 'play'
 
 local gravity_point_x = love.graphics.getWidth()/2
 local gravity_point_y = love.graphics.getHeight() - 50
@@ -41,28 +201,6 @@ Ball.height = 15
 Ball.current_color = nil
 Ball.color_stack = {}
 Ball.nested_color_stack = {}
-
--- todo make it much abstract
-local EnemySkeleton = {}
-EnemySkeleton.type = 'impulsive'
-EnemySkeleton.static = true
-EnemySkeleton.currentRadius = 15
-EnemySkeleton.startingRadius = 15
-EnemySkeleton.endingRadius = 85
-EnemySkeleton.shrinkTime = 5
-EnemySkeleton.x = 50
-EnemySkeleton.y = 50
-
-local linearEnemySkeleton = {}
-linearEnemySkeleton.type = 'linear'
-linearEnemySkeleton.static = true
-linearEnemySkeleton.startingY = 120
-linearEnemySkeleton.endingY = 480
-linearEnemySkeleton.movementTime = 5
-linearEnemySkeleton.x = 500
-linearEnemySkeleton.y = 150
-linearEnemySkeleton.width = 50
-linearEnemySkeleton.height = 100
 
 -- for reseting level table
 local root_color_table = {}
@@ -133,6 +271,22 @@ local function initTweensAndTimers()
       })
     end)
   end)
+
+  -- swing
+  -- linear enemy
+  Timer.every(4, function()
+    Timer.tween(2, {
+      [SwingEnemySkeleton] = {
+        angle = math.rad(360)
+      }
+    }):finish(function()
+      Timer.tween(2, {
+        [SwingEnemySkeleton] = {
+          angle = math.rad(0)
+        }
+      })
+    end)
+  end)
 end
 
 function love.load()
@@ -147,55 +301,91 @@ function love.load()
   root_color_table = copy(levels[current_level].static_objects)
   save_as_last_color_table(levels[current_level].static_objects)
   -- init player
-  table.insert(GravityBox.objects, get_new_impulsive_enemy(445, 175))
-  table.insert(GravityBox.objects, linearEnemySkeleton)
+  -- table.insert(GravityBox.objects, get_new_impulsive_enemy(445, 175))
+  -- table.insert(GravityBox.objects, SwingEnemySkeleton)
   table.insert(GravityBox.objects, Ball)
   -- init enemies and other mechanics
   initTweensAndTimers()
 end
 
 function love.update(dt)
-  Timer.update(dt)
   impulsive_effect:send("curr_radius", EnemySkeleton.currentRadius)
+
+  Timer.update(dt)
   GravityBox.update(dt)
+
+  if editor then
+    onEditorUpdate(dt)
+  end
 end
 
 function love.draw()
-  effect(function()
-    love.graphics.setColor(convertColorRange(29, 175, 163))
-    love.graphics.rectangle(
-      'fill',
-      0,
-      0,
-      900,
-      600
-    )
-    love.graphics.setColor(255, 255, 255, 255)
-    love.graphics.draw(background_sprite, 0, 0, 0)
-    -- For Logs
-    if debug then
-      love.graphics.print(table.concat({
-        'Angle ' .. GravityBox.angle,
-        'Actual angle ' .. GravityBox.angle % (math.pi*2),
-        'Delta angle ' .. GravityBox.angle - GravityBox.prev_angle,
-        'Angular velocity ' .. GravityBox.angular_vel,
-        'Y gravity ' .. GravityBox.y_gravity,
-        'X gravity ' .. GravityBox.x_gravity,
-        'Is sticking ' .. Ball.sticking,
-        'X ' .. Ball.x,
-        'Y ' .. Ball.y,
-        'Delta X' .. Ball.x - gravity_point_x,
-        'Delta Y' .. Ball.y - gravity_point_y,
-      }, '\n'), 16, 16)
-    end
+  if game_state == 'play' then
+    effect(function()
+      love.graphics.setColor(convertColorRange(29, 175, 163))
+      love.graphics.rectangle(
+        'fill',
+        0,
+        0,
+        900,
+        600
+      )
+      love.graphics.setColor(255, 255, 255, 255)
+      love.graphics.draw(background_sprite, 0, 0, 0)
+      -- For Logs
+      if debug and not editor then
+        love.graphics.print(table.concat({
+          'Angle ' .. GravityBox.angle,
+          'Actual angle ' .. GravityBox.angle % (math.pi*2),
+          'Delta angle ' .. GravityBox.angle - GravityBox.prev_angle,
+          'Angular velocity ' .. GravityBox.angular_vel,
+          'Y gravity ' .. GravityBox.y_gravity,
+          'X gravity ' .. GravityBox.x_gravity,
+          'Is sticking ' .. Ball.sticking,
+          'X ' .. Ball.x,
+          'Y ' .. Ball.y,
+          'Delta X' .. Ball.x - gravity_point_x,
+          'Delta Y' .. Ball.y - gravity_point_y,
+        }, '\n'), 16, 16)
+      end
 
-    --
-    GravityBox.draw()
-  end)
+      --
+      GravityBox.draw()
+    end)
+  elseif game_state == 'won' then
+    love.graphics.print('Level solved', 450, 300)
+  end
+
+  -- editor
+  if editor then
+    onEditorDraw()
+  end
 end
 
 function love.wheelmoved(dx, dy)
-  GravityBox.calculateGravity(dx, dy)
+  if not editor then
+    GravityBox.calculateGravity(dx, dy)
+  elseif editor then
+    onEditorMouseWheel(dx, dy)
+    --
+    if currentEditObject ~= nil then
+      if currentEditObject.object.type == 'linear' then
+        calculateDirection(currentEditObject.object)
+      end
+    end
+  end
+end
+
+function love.keypressed(key, scancode, isrepeat)
+  if key == 'e' then
+    editor = not editor
+  end
+
+  if not editor then
+    -- casual presses
+  elseif editor then
+    onEditorKeyboardPress(key)
+  end
 end
 
 GravityBox.draw = function()
@@ -221,8 +411,10 @@ GravityBox.draw = function()
       love.graphics.setShader(impulsive_effect)
       if o.type == 'impulsive' then
         draw_impulsive_enemy(o)
-      else
+      elseif o.type == 'linear' then
         draw_linear_enemy(o)
+      elseif o.type == 'swing' then
+        draw_swing_enemy(o)
       end
       love.graphics.setShader()
     else
@@ -536,7 +728,17 @@ Ball.handleColorCollision = function(index, object, dt)
 end
 
 Ball.handlePortalCollision = function(index, object, dt)
-  if checkCollision(Ball, object) then
+  if checkCollision({
+    x = Ball.x + s_margin_x,
+    y = Ball.y + s_margin_y,
+    width = Ball.width,
+    height = Ball.height,
+  }, object) then
+    local recipe = levels[current_level].static_objects[1].recipe
+    local s1, s2 = table.concat(Ball.color_stack, ''), table.concat(recipe)
+    if s1 == s2 then
+      game_state = 'won'
+    end
   end
 end
 
@@ -552,8 +754,8 @@ end
 function draw_impulsive_enemy(imp_enemy)
   love.graphics.circle(
     'fill',
-    imp_enemy.x + s_margin_x,
-    imp_enemy.y + s_margin_y,
+    imp_enemy.x,
+    imp_enemy.y,
     EnemySkeleton.currentRadius
   )
 end
@@ -561,7 +763,23 @@ end
 function update_impulsive_enemy(imp_enemy, dt)
 end
 
+-- linear
+function calculateDirection(lin_enemy)
+  local x, y
+  x = lin_enemy.x + math.cos(lin_enemy.angle + math.rad(90))
+  y = lin_enemy.y + math.sin(lin_enemy.angle + math.rad(90))
+
+  print('ox ' .. lin_enemy.x .. ' x ' .. x)
+  print('oy ' .. lin_enemy.y .. ' y ' .. y)
+end
+
 function draw_linear_enemy(lin_enemy)
+  love.graphics.push()
+
+  love.graphics.translate(lin_enemy.x, lin_enemy.y)
+  love.graphics.rotate(lin_enemy.angle)
+  love.graphics.translate(-lin_enemy.x - lin_enemy.width/2, -lin_enemy.y - lin_enemy.height/2)
+
   love.graphics.rectangle(
     'fill',
     lin_enemy.x,
@@ -569,6 +787,42 @@ function draw_linear_enemy(lin_enemy)
     50,
     100
   )
+
+  love.graphics.pop()
+
+  if debug then
+    love.graphics.line(
+      lin_enemy.x + lin_enemy.width/2,
+      lin_enemy.y + lin_enemy.height/2,
+      lin_enemy.x + lin_enemy.width/2 + math.cos(lin_enemy.angle + math.rad(90)) * 100,
+      lin_enemy.y + lin_enemy.height/2 + math.sin(lin_enemy.angle + math.rad(90)) * 100
+    )
+  end
+end
+
+function draw_swing_enemy(swg_enemy)
+  love.graphics.push()
+
+  love.graphics.translate(swg_enemy.x, swg_enemy.y)
+  love.graphics.rotate(swg_enemy.angle)
+  love.graphics.translate(-swg_enemy.x - swg_enemy.width/2, -swg_enemy.y - swg_enemy.height/2)
+
+  love.graphics.rectangle(
+    'fill',
+    swg_enemy.x,
+    swg_enemy.y,
+    swg_enemy.width,
+    swg_enemy.height
+  )
+  love.graphics.rectangle(
+    'fill',
+    swg_enemy.x + swg_enemy.width/2.5,
+    swg_enemy.y - swg_enemy.width/2.5,
+    swg_enemy.height,
+    swg_enemy.width
+  )
+
+  love.graphics.pop()
 end
 
 -- Level/map

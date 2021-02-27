@@ -19,6 +19,16 @@ function segmentVsSegment(x1, y1, x2, y2, x3, y3, x4, y4)
 end
 
 -- Circle vs rectangle , rectangle vs rectnagle aabb collisions
+function pointInBox(px, py, x, y, hw, hh)
+  if math.abs(px - x) > hw then
+    return false
+  end
+  if math.abs(py - y) > hh then
+    return false
+  end
+  return true
+end
+
 function pointOnBox(px, py, x, y, hw, hh)
   local qx, qy = px - x, py - y
   if qx > hw then
