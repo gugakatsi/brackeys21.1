@@ -63,6 +63,9 @@ return {
    ["type"]="linear",
    ["height"]=100,
    ["angle"]=0,
+   ["speed"]=30,
+   ["speed_x"]=0,
+   ["speed_y"]=0
 },
 -- Table: {8}
 {
@@ -75,6 +78,9 @@ return {
    ["type"]="linear",
    ["height"]=100,
    ["angle"]=-1.6,
+   ["speed"]=30,
+   ["speed_x"]=0,
+   ["speed_y"]=0
 },
 -- Table: {9}
 {

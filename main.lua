@@ -61,6 +61,9 @@ linearEnemySkeleton.static = true
 linearEnemySkeleton.startingY = 120
 linearEnemySkeleton.endingY = 480
 linearEnemySkeleton.movementTime = 5
+linearEnemySkeleton.speed = 30
+linearEnemySkeleton.speed_x = 0
+linearEnemySkeleton.speed_y = 0
 linearEnemySkeleton.x = 500
 linearEnemySkeleton.y = 150
 linearEnemySkeleton.width = 50
@@ -360,6 +363,7 @@ function love.update(dt)
 
   Timer.update(dt)
   GravityBox.update(dt)
+  updateLevel(levels[current_level], dt)
 
   if editor then
     onEditorUpdate(dt)
@@ -455,15 +459,7 @@ GravityBox.draw = function()
 
   for k, o in pairs(GravityBox.objects) do
     if o.static then
-      love.graphics.setShader(impulsive_effect)
-      if o.type == 'impulsive' then
-        draw_impulsive_enemy(o)
-      elseif o.type == 'linear' then
-        draw_linear_enemy(o)
-      elseif o.type == 'swing' then
-        draw_swing_enemy(o)
-      end
-      love.graphics.setShader()
+      -- todo
     else
       o.draw(o.x + s_margin_x, o.y + s_margin_y)
     end
@@ -594,7 +590,7 @@ Ball.update = function(dt)
   end
 
   -- temporarily enemy hack
-  for k, o in pairs(GravityBox.objects) do
+  for k, o in pairs(levels[current_level].static_objects) do
     if o.type == 'impulsive' then
       local is_c_colliding = circleVsBox(
         o.x + s_margin_x,
@@ -816,15 +812,35 @@ function calculateDirection(lin_enemy)
   x = math.cos(lin_enemy.angle + math.rad(90))
   y = math.sin(lin_enemy.angle + math.rad(90))
 
-  print('ox ' .. lin_enemy.x .. ' x ' .. math.abs(x))
-  print('oy ' .. lin_enemy.y .. ' y ' .. math.abs(y))
+  print('ox ' .. lin_enemy.x .. ' x ' .. x)
+  print('oy ' .. lin_enemy.y .. ' y ' .. y)
+end
+
+function update_linear_enemy(lin_enemy, dt)
+  local linear_speed_x = lin_enemy.speed * math.cos(lin_enemy.angle + math.rad(90)) * 3
+  local linear_speed_y = lin_enemy.speed * math.sin(lin_enemy.angle + math.rad(90)) * 3
+
+  lin_enemy.x = lin_enemy.x + linear_speed_x * dt
+  lin_enemy.y = lin_enemy.y + linear_speed_y * dt
+
+  if lin_enemy.x >= 550 then
+    lin_enemy.x = 330
+  elseif lin_enemy.x <= 325 then
+    lin_enemy.x = 330
+  end
+
+  if lin_enemy.y <= 175 then
+    lin_enemy.y = 180
+  elseif lin_enemy.y >= 550 then
+    lin_enemy.y = 180
+  end
 end
 
 function draw_linear_enemy(lin_enemy)
   love.graphics.push()
 
   love.graphics.translate(lin_enemy.x, lin_enemy.y)
-  love.graphics.rotate(lin_enemy.angle)
+  love.graphics.rotate(math.abs(lin_enemy.angle))
   love.graphics.translate(-lin_enemy.x - lin_enemy.width/2, -lin_enemy.y - lin_enemy.height/2)
 
   love.graphics.rectangle(
@@ -872,6 +888,9 @@ function draw_swing_enemy(swg_enemy)
   love.graphics.pop()
 end
 
+function update_swing_enemy(swg_enemy, dt)
+end
+
 -- Level/map
 function drawColorObject(object)
   local r, g, b, a = object.color()
@@ -910,10 +929,38 @@ function drawLevel(level)
   for k, v in pairs(level) do
     if #v > 0 then
       for index, object in pairs(v) do
+
         if object.item_name == 'portal' then
           drawPortalObject(object)
         elseif object.item_name == 'color' then
           drawColorObject(object)
+        end
+
+        love.graphics.setShader(impulsive_effect)
+        if object.type == 'impulsive' then
+          draw_impulsive_enemy(object)
+        elseif object.type == 'linear' then
+          draw_linear_enemy(object)
+        elseif object.type == 'swing' then
+          draw_swing_enemy(object)
+        end
+        love.graphics.setShader()
+
+      end
+    end
+  end
+end
+
+function updateLevel(level, dt)
+  for k, v in pairs(level) do
+    if #v > 0 then
+      for index, object in pairs(v) do
+        if object.type == 'linear' then
+          update_linear_enemy(object, dt)
+        elseif object.type == 'swing' then
+          update_swing_enemy(object, dt)
+        elseif object.type == 'impulsive' then
+          update_impulsive_enemy(object, dt)
         end
       end
     end
