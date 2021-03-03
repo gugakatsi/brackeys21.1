@@ -222,6 +222,10 @@ function table.load( sfile )
   local ftables,err = loadfile( sfile )
   if err then return _,err end
   local tables = ftables()
+
+  -- temp fix TODO 
+  if tables == nil then return _, 'table none' end
+
   for idx = 1,#tables do
      local tolinki = {}
      for i,v in pairs( tables[idx] ) do

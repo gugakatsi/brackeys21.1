@@ -2,14 +2,17 @@ local lume = require 'lume/lume'
 local Timer = require 'knife.timer'
 local moonshine = require 'moonshine'
 
-require 'levels'
+require 'LevelManager'
 require 'utils'
 
 -- editor and debugging
-local debug = true
+local debug = false
 local angular_acceleration_mode = true
 
 local editor = false
+local edit_state = 'normal' -- normal, loading
+local editing_loaded_level = false
+local loaded_level_index = 1
 local editorObjects = {}
 local currentEditObject = nil
 local editorObjectSkeleton = {}
@@ -26,7 +29,7 @@ PortalSkeleton.x = 32
 PortalSkeleton.y = 32
 PortalSkeleton.width = 35
 PortalSkeleton.height = 35
-PortalSkeleton.color = function() return 97, 56, 156 end
+PortalSkeleton.color = {97, 56, 156}
 PortalSkeleton.recipe = {
   'red',
   'green',
@@ -38,12 +41,21 @@ local ColorSkeleton = {}
 ColorSkeleton.type = 'color'
 ColorSkeleton.item_name = 'color'
 ColorSkeleton.id = 'red'
-ColorSkeleton.color = function() return 254, 114, 114 end
+ColorSkeleton.color = {254, 114, 114}
 ColorSkeleton.x = 32
 ColorSkeleton.y = 32
 ColorSkeleton.width = 15
 ColorSkeleton.height = 15
 ColorSkeleton.angle = 0
+
+local BarricadeSkeleton = {}
+BarricadeSkeleton.type = 'barricade'
+BarricadeSkeleton.static = true
+BarricadeSkeleton.x = 32
+BarricadeSkeleton.y = 32
+BarricadeSkeleton.width = 110
+BarricadeSkeleton.height = 20
+BarricadeSkeleton.angle = 0
 
 local EnemySkeleton = {}
 EnemySkeleton.type = 'impulsive'
@@ -73,8 +85,8 @@ linearEnemySkeleton.angle = 0
 local SwingEnemySkeleton = {}
 SwingEnemySkeleton.type = 'swing'
 SwingEnemySkeleton.static = true
-SwingEnemySkeleton.width = 100
-SwingEnemySkeleton.height = 25
+SwingEnemySkeleton.width = 80
+SwingEnemySkeleton.height = 15
 SwingEnemySkeleton.x = 460
 SwingEnemySkeleton.y = 225
 SwingEnemySkeleton.angle = 0
@@ -92,7 +104,33 @@ local function saveLevel()
     table.insert(level.static_objects, v.object)
   end
 
-  table.save(level, 'test-levels.lua')
+  local existing_levels = table.load('test-levels.lua') or {}
+
+  if editing_loaded_level then
+    existing_levels[loaded_level_index] = level
+  elseif editing_loaded_level == false then
+    table.insert(existing_levels, level)
+  end
+
+  table.save(existing_levels, 'test-levels.lua')
+end
+
+local function loadLevel(level_num)
+  print('loading level ' .. level_num)
+  local pure_objects = levels[level_num].static_objects
+  local converted_objects = {}
+
+  for k, v in pairs(pure_objects) do
+    table.insert(converted_objects, {
+      object = v,
+      x = v.x,
+      y = v.y,
+      angle = v.angle
+    })
+  end
+
+  editorObjects = converted_objects
+  print('Lodaded level ' .. level_num)
 end
 
 local function drawEditorMenu()
@@ -151,6 +189,8 @@ local function onEditorDraw()
       draw_impulsive_enemy(currentEditObject.object)
     elseif currentEditObject.object.type == 'swing' then
       draw_swing_enemy(currentEditObject.object)
+    elseif currentEditObject.object.type == 'barricade' then
+      draw_barricade_enemy(currentEditObject.object)
     elseif currentEditObject.object.type == 'color' then
       drawColorObject(currentEditObject.object)
     elseif currentEditObject.object.type == 'portal' then
@@ -165,6 +205,8 @@ local function onEditorDraw()
       draw_impulsive_enemy(o.object)
     elseif o.object.type == 'swing' then
       draw_swing_enemy(o.object)
+    elseif o.object.type == 'barricade' then
+      draw_barricade_enemy(o.object)
     elseif o.object.type == 'color' then
       drawColorObject(o.object)
     elseif o.object.type == 'portal' then
@@ -191,19 +233,32 @@ local function onEditorKeyboardPress(key)
       table.remove(editorObjects, lume.find(currentEditObject))
       currentEditObject = nil
     end
+  elseif key == 'l' then
+    editing_state = 'loading'
   end
 
   -- menu objects
-  if key == '1' then
-    setEditorObject(EnemySkeleton, love.mouse.getX(), love.mouse.getY())
-  elseif key == '2' then
-    setEditorObject(linearEnemySkeleton, love.mouse.getX(), love.mouse.getY())
-  elseif key == '3' then
-    setEditorObject(SwingEnemySkeleton, love.mouse.getX(), love.mouse.getY())
-  elseif key == '4' then
-    setEditorObject(ColorSkeleton, love.mouse.getX(), love.mouse.getY())
-  elseif key == '5' then
-    setEditorObject(PortalSkeleton, love.mouse.getX(), love.mouse.getY())
+  if editing_state == 'normal' then
+    if key == '1' then
+      setEditorObject(EnemySkeleton, love.mouse.getX(), love.mouse.getY())
+    elseif key == '2' then
+      setEditorObject(linearEnemySkeleton, love.mouse.getX(), love.mouse.getY())
+    elseif key == '3' then
+      setEditorObject(SwingEnemySkeleton, love.mouse.getX(), love.mouse.getY())
+    elseif key == '4' then
+      setEditorObject(ColorSkeleton, love.mouse.getX(), love.mouse.getY())
+    elseif key == '5' then
+      setEditorObject(PortalSkeleton, love.mouse.getX(), love.mouse.getY())
+    elseif key == '6' then
+      setEditorObject(BarricadeSkeleton, love.mouse.getX(), love.mouse.getY())
+    end
+  elseif editing_state == 'loading' then
+    -- TODO check length and index
+    if tonumber(key) ~= nil then
+      loaded_level_index = tonumber(key)
+      loadLevel(tonumber(key))
+      editing_loaded_level = true
+    end
   end
 
   -- save to file
@@ -243,7 +298,7 @@ GravityBox.objects = {}
 local Ball = {}
 Ball.static = false
 Ball.sticking = 0
-Ball.x = 500
+Ball.x = 200
 Ball.y = 16
 Ball.angle = 0
 Ball.width = 15
@@ -259,10 +314,12 @@ local last_color_table = {}
 local function initAssets()
   gravity_box_sprite = love.graphics.newImage('assets/box.png')
   background_sprite = love.graphics.newImage('assets/background.png')
+  main_menu_test = love.graphics.newImage('assets/main_menu.png')
 end
 
 local function initShaders()
-  effect = moonshine(moonshine.effects.vignette)
+  effect = moonshine(moonshine.effects.crt)
+
   impulsive_effect = love.graphics.newShader[[
      extern number curr_radius;
      vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords) {
@@ -347,7 +404,7 @@ function love.load()
   -- assets etc...
   initAssets()
   -- curr level
-  current_level = 1
+  current_level = 3
   root_color_table = copy(levels[current_level].static_objects)
   save_as_last_color_table(levels[current_level].static_objects)
   -- init player
@@ -404,7 +461,9 @@ function love.draw()
       GravityBox.draw()
     end)
   elseif game_state == 'won' then
-    love.graphics.print('Level solved', 450, 300)
+    effect(function()
+      love.graphics.draw(main_menu_test, 0, 0, 0)
+    end)
   end
 
   -- editor
@@ -418,12 +477,6 @@ function love.wheelmoved(dx, dy)
     GravityBox.calculateGravity(dx, dy)
   elseif editor then
     onEditorMouseWheel(dx, dy)
-    --
-    if currentEditObject ~= nil then
-      if currentEditObject.object.type == 'linear' then
-        calculateDirection(currentEditObject.object)
-      end
-    end
   end
 end
 
@@ -455,7 +508,9 @@ GravityBox.draw = function()
   love.graphics.rotate(GravityBox.angle % (2 * math.pi))
   love.graphics.translate(-love.graphics.getWidth()/2, -love.graphics.getHeight()/2)
 
-  drawLevel(levels[current_level])
+  if not editor then
+    drawLevel(levels[current_level])
+  end
 
   for k, o in pairs(GravityBox.objects) do
     if o.static then
@@ -654,7 +709,7 @@ Ball.drawGradient = function(x, y)
   local grad_height = Ball.height
 
   for index, value in pairs(Ball.color_stack) do
-    local r, g, b, a = convertColorRange(Ball.nested_color_stack[value].color())
+    local r, g, b, a = convertColorRange(value.color[1], value.color[2], value.color[3], nil)
     love.graphics.setColor(r, g, b, a)
     love.graphics.rectangle(
       'fill',
@@ -672,6 +727,7 @@ Ball.draw = function(x, y)
     Ball.drawGradient(x, y)
   end
 
+  love.graphics.setColor(0, 0, 0, 1)
   love.graphics.rectangle(
     'line',
      x,
@@ -879,8 +935,8 @@ function draw_swing_enemy(swg_enemy)
   )
   love.graphics.rectangle(
     'fill',
-    swg_enemy.x + swg_enemy.width/2.5,
-    swg_enemy.y - swg_enemy.width/2.5,
+    swg_enemy.x + swg_enemy.width/2.4,
+    swg_enemy.y - swg_enemy.width/2.4,
     swg_enemy.height,
     swg_enemy.width
   )
@@ -891,9 +947,33 @@ end
 function update_swing_enemy(swg_enemy, dt)
 end
 
+-- Barricado
+function update_barricade_enemy(barricade, dt)
+end
+
+function draw_barricade_enemy(barricade)
+  love.graphics.push()
+
+  love.graphics.translate(barricade.x, barricade.y)
+  love.graphics.rotate(math.abs(barricade.angle))
+  love.graphics.translate(-barricade.x - barricade.width/2, -barricade.y - barricade.height/2)
+
+  love.graphics.setColor(0, 0, 0, .9)
+  love.graphics.rectangle(
+    'fill',
+     barricade.x,
+     barricade.y,
+     barricade.width,
+     barricade.height
+  )
+  love.graphics.setColor(255, 255, 255, 255)
+
+  love.graphics.pop()
+end
+
 -- Level/map
 function drawColorObject(object)
-  local r, g, b, a = object.color()
+  local r, g, b, a = object.color[1], object.color[2], object.color[3], nil
   love.graphics.setColor(convertColorRange(r, g, b, a))
 
   love.graphics.rectangle(
@@ -908,7 +988,7 @@ function drawColorObject(object)
 end
 
 function drawPortalObject(object)
-  local r, g, b, a = object.color()
+  local r, g, b, a = object.color[1], object.color[2], object.color[3], nil
   love.graphics.setColor(convertColorRange(r, g, b, a))
 
   love.graphics.rectangle(
@@ -936,15 +1016,21 @@ function drawLevel(level)
           drawColorObject(object)
         end
 
-        love.graphics.setShader(impulsive_effect)
         if object.type == 'impulsive' then
+          love.graphics.setShader(impulsive_effect)
           draw_impulsive_enemy(object)
+          love.graphics.setShader()
         elseif object.type == 'linear' then
+          love.graphics.setShader(impulsive_effect)
           draw_linear_enemy(object)
+          love.graphics.setShader()
         elseif object.type == 'swing' then
+          -- love.graphics.setShader(impulsive_effect)
           draw_swing_enemy(object)
+          -- love.graphics.setShader()
+        elseif object.type == 'barricade' then
+          draw_barricade_enemy(object)
         end
-        love.graphics.setShader()
 
       end
     end
