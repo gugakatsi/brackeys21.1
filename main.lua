@@ -5,6 +5,12 @@ local moonshine = require 'moonshine'
 require 'LevelManager'
 require 'utils'
 
+-- Separating axis theorem
+require 'SAT-utils'
+SAT = require 'SAT'
+vector = require 'vector'
+
+
 -- editor and debugging
 local debug = false
 local angular_acceleration_mode = true
@@ -258,6 +264,7 @@ local function onEditorKeyboardPress(key)
       loaded_level_index = tonumber(key)
       loadLevel(tonumber(key))
       editing_loaded_level = true
+      editing_state = 'normal'
     end
   end
 
@@ -303,6 +310,18 @@ Ball.y = 16
 Ball.angle = 0
 Ball.width = 15
 Ball.height = 15
+Ball.sat_body = {
+  position = {
+    Ball.x,
+    Ball.y
+  },
+  size = {
+    Ball.width,
+    Ball.height
+  },
+  rot = Ball.angle,
+  type = "polygon"
+}
 Ball.current_color = nil
 Ball.color_stack = {}
 Ball.nested_color_stack = {}
@@ -398,13 +417,15 @@ end
 
 function love.load()
   --
+  love.graphics.setDefaultFilter("nearest")
+  --
   math.randomseed(os.time())
   -- init shaders
   initShaders()
   -- assets etc...
   initAssets()
   -- curr level
-  current_level = 3
+  current_level = 2
   root_color_table = copy(levels[current_level].static_objects)
   save_as_last_color_table(levels[current_level].static_objects)
   -- init player
@@ -419,8 +440,8 @@ function love.update(dt)
   impulsive_effect:send("curr_radius", EnemySkeleton.currentRadius)
 
   Timer.update(dt)
-  GravityBox.update(dt)
   updateLevel(levels[current_level], dt)
+  GravityBox.update(dt)
 
   if editor then
     onEditorUpdate(dt)
@@ -633,6 +654,36 @@ Ball.isInAir = function()
 end
 
 Ball.update = function(dt)
+  -- Gravity
+  if Ball.state ~= 'frozen' then
+    local o = Ball
+    if (o.y + s_margin_y) <= 400 and (o.y + s_margin_y) >= 175 then
+      o.y = o.y + GravityBox.y_gravity * dt
+    else
+      o.sticking = 1
+      if (o.y + s_margin_y) >= 400 then
+        o.y = o.y - 2
+        GravityBox.y_gravity = 0
+      elseif (o.y + s_margin_y) <= 200 then
+        o.y = o.y + 2
+        GravityBox.y_gravity = 0
+      end
+    end
+
+    if (o.x + s_margin_x) >= 325 and (o.x + s_margin_x) <= 550 then
+      o.x = o.x + GravityBox.x_gravity * dt
+    else
+      o.sticking = 1
+      if (o.x + s_margin_x) <= 325 then
+        o.x = o.x + 2
+        GravityBox.x_gravity = 0
+      elseif (o.x + s_margin_x) >= 475 then
+        o.x = o.x - 2
+        GravityBox.x_gravity = 0
+      end
+    end
+  end
+
   -- collisions
   for k, v in pairs(levels[current_level]) do
     for index, object in pairs(v) do
@@ -672,34 +723,29 @@ Ball.update = function(dt)
         Ball.color_stack = {}
         levels[current_level].static_objects = root_color_table
       end
-    end
-  end
+    elseif o.type == 'barricade' then
+      local ball_sat_body = getSatBodyforRect({
+        x = Ball.x + s_margin_x,
+        y = Ball.y + s_margin_y,
+        angle = 0,
+        width = Ball.width,
+        height = Ball.height,
+      })
+      local barricade_sat_body = getSatBodyforRect(o)
 
-  -- gravity
-  local o = Ball
-  if (o.y + s_margin_y) <= 400 and (o.y + s_margin_y) >= 175 then
-    o.y = o.y + GravityBox.y_gravity * dt
-  else
-    o.sticking = 1
-    if (o.y + s_margin_y) >= 400 then
-      o.y = o.y - 2
-      GravityBox.y_gravity = 0
-    elseif (o.y + s_margin_y) <= 200 then
-      o.y = o.y + 2
-      GravityBox.y_gravity = 0
-    end
-  end
+      local sat_1 = SAT.new_poly(
+        ball_sat_body.position,
+        math.rect_vertices(ball_sat_body.position, ball_sat_body.size, ball_sat_body.rot)
+      )
+      local sat_2 = SAT.new_poly(
+        barricade_sat_body.position,
+        math.rect_vertices(barricade_sat_body.position, barricade_sat_body.size, barricade_sat_body.rot)
+      )
 
-  if (o.x + s_margin_x) >= 325 and (o.x + s_margin_x) <= 550 then
-    o.x = o.x + GravityBox.x_gravity * dt
-  else
-    o.sticking = 1
-    if (o.x + s_margin_x) <= 325 then
-      o.x = o.x + 2
-      GravityBox.x_gravity = 0
-    elseif (o.x + s_margin_x) >= 475 then
-      o.x = o.x - 2
-      GravityBox.x_gravity = 0
+      local collide, mtv_axis, mtv = SAT.is_colliding(sat_1, sat_2, false)
+      if collide then
+        Ball.state = 'frozen'
+      end
     end
   end
 end
@@ -954,18 +1000,28 @@ end
 function draw_barricade_enemy(barricade)
   love.graphics.push()
 
-  love.graphics.translate(barricade.x, barricade.y)
-  love.graphics.rotate(math.abs(barricade.angle))
-  love.graphics.translate(-barricade.x - barricade.width/2, -barricade.y - barricade.height/2)
+  -- love.graphics.translate(barricade.x, barricade.y)
+  -- love.graphics.rotate(math.abs(barricade.angle))
+  -- love.graphics.translate(-barricade.x - barricade.width/2, -barricade.y - barricade.height/2)
+
+  local sat_body = getSatBodyforRect(barricade)
+  local vertices = math.rect_vertices(sat_body.position, sat_body.size, sat_body.rot)
+  local v = {}
+
+  for i=1, #vertices do
+    table.insert(v, vertices[i][1])
+    table.insert(v, vertices[i][2])
+  end
 
   love.graphics.setColor(0, 0, 0, .9)
-  love.graphics.rectangle(
-    'fill',
-     barricade.x,
-     barricade.y,
-     barricade.width,
-     barricade.height
-  )
+  -- love.graphics.rectangle(
+  --   'fill',
+  --    barricade.x,
+  --    barricade.y,
+  --    barricade.width,
+  --    barricade.height
+  -- )
+  love.graphics.polygon('fill', v)
   love.graphics.setColor(255, 255, 255, 255)
 
   love.graphics.pop()

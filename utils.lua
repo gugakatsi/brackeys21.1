@@ -136,6 +136,11 @@ function print_r ( t )
     print()
 end
 
+-- checking with rotated rectangle
+function checkWithSAT(rectangle1, rectangle2)
+end
+
+
 -- table read and write operations
 -- Table Utils
 
@@ -223,7 +228,7 @@ function table.load( sfile )
   if err then return _,err end
   local tables = ftables()
 
-  -- temp fix TODO 
+  -- temp fix TODO
   if tables == nil then return _, 'table none' end
 
   for idx = 1,#tables do
