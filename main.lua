@@ -6,6 +6,9 @@ require 'LevelManager'
 require 'RecipeManager'
 require 'utils'
 
+-- other local modules
+MENU = require 'menu'
+
 -- Separating axis theorem
 require 'SAT-utils'
 SAT = require 'SAT'
@@ -278,8 +281,8 @@ end
 local function onEditorObjectDismiss()
 end
 
--- game game
-local game_state = 'play'
+-- game
+local game_state = 'menu' -- play, menu, splash, game-over, game-won aka next chapter
 
 local gravity_point_x = love.graphics.getWidth()/2
 local gravity_point_y = love.graphics.getHeight() - 50
@@ -435,6 +438,10 @@ function love.update(dt)
   if editor then
     onEditorUpdate(dt)
   end
+
+  if game_state == 'menu' then
+    MENU.update(dt)
+  end
 end
 
 function love.draw()
@@ -470,9 +477,9 @@ function love.draw()
       --
       GravityBox.draw()
     end)
-  elseif game_state == 'won' then
+  elseif game_state == 'menu' then
     effect(function()
-      love.graphics.draw(main_menu_test, 0, 0, 0)
+      MENU.draw()
     end)
   end
 
@@ -499,6 +506,10 @@ function love.keypressed(key, scancode, isrepeat)
     -- casual presses
   elseif editor then
     onEditorKeyboardPress(key)
+  end
+
+  if game_state == 'menu' then
+    MENU.onKeyboardPress(key)
   end
 end
 
@@ -1013,25 +1024,10 @@ function draw_barricade_enemy(barricade)
   -- love.graphics.translate(barricade.x, barricade.y)
   -- love.graphics.rotate(math.abs(barricade.angle))
   -- love.graphics.translate(-barricade.x - barricade.width/2, -barricade.y - barricade.height/2)
-
-  local sat_body = getSatBodyforRect(barricade)
-  local vertices = math.rect_vertices(sat_body.position, sat_body.size, sat_body.rot)
-  local v = {}
-
-  for i=1, #vertices do
-    table.insert(v, vertices[i][1])
-    table.insert(v, vertices[i][2])
-  end
-
   love.graphics.setColor(0, 0, 0, .9)
-  -- love.graphics.rectangle(
-  --   'fill',
-  --    barricade.x,
-  --    barricade.y,
-  --    barricade.width,
-  --    barricade.height
-  -- )
-  love.graphics.polygon('fill', v)
+
+  love.graphics.polygon('fill', getPolyForRect(barricade))
+
   love.graphics.setColor(255, 255, 255, 255)
 
   love.graphics.pop()
