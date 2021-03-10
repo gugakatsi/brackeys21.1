@@ -1,3 +1,15 @@
+function getPolyForRect(rect)
+  local sat_body = getSatBodyforRect(rect)
+  local vertices = math.rect_vertices(sat_body.position, sat_body.size, sat_body.rot)
+  local v = {}
+  for i=1, #vertices do
+    table.insert(v,vertices[i][1])
+    table.insert(v, vertices[i][2])
+  end
+
+  return v
+end
+
 function getSatBodyforRect(rect)
   return {
     position = {

@@ -3,6 +3,7 @@ local Timer = require 'knife.timer'
 local moonshine = require 'moonshine'
 
 require 'LevelManager'
+require 'RecipeManager'
 require 'utils'
 
 -- Separating axis theorem
@@ -310,18 +311,6 @@ Ball.y = 16
 Ball.angle = 0
 Ball.width = 15
 Ball.height = 15
-Ball.sat_body = {
-  position = {
-    Ball.x,
-    Ball.y
-  },
-  size = {
-    Ball.width,
-    Ball.height
-  },
-  rot = Ball.angle,
-  type = "polygon"
-}
 Ball.current_color = nil
 Ball.color_stack = {}
 Ball.nested_color_stack = {}
@@ -425,7 +414,7 @@ function love.load()
   -- assets etc...
   initAssets()
   -- curr level
-  current_level = 2
+  current_level = 1
   root_color_table = copy(levels[current_level].static_objects)
   save_as_last_color_table(levels[current_level].static_objects)
   -- init player
@@ -712,18 +701,7 @@ Ball.update = function(dt)
         Ball.color_stack = {}
         levels[current_level].static_objects = root_color_table
       end
-    elseif o.type == 'linear' then
-      if checkCollision({
-        x = Ball.x + s_margin_x,
-        y = Ball.y + s_margin_y,
-        width = Ball.width,
-        height = Ball.height
-      }, o) then
-        Ball.current_color = nil
-        Ball.color_stack = {}
-        levels[current_level].static_objects = root_color_table
-      end
-    elseif o.type == 'barricade' then
+    elseif o.type == 'barricade' or o.type == 'linear' then
       local ball_sat_body = getSatBodyforRect({
         x = Ball.x + s_margin_x,
         y = Ball.y + s_margin_y,
@@ -754,16 +732,32 @@ Ball.drawGradient = function(x, y)
   local grad_width = Ball.width / #Ball.color_stack
   local grad_height = Ball.height
 
-  for index, value in pairs(Ball.color_stack) do
-    local r, g, b, a = convertColorRange(value.color[1], value.color[2], value.color[3], nil)
-    love.graphics.setColor(r, g, b, a)
-    love.graphics.rectangle(
-      'fill',
-      x + (index - 1) * grad_width,
-      y,
-      grad_width,
-      grad_height
-    )
+  if #Ball.color_stack ~= #recipes[current_level] then
+    local index = 1
+    for key, value in pairs(Ball.nested_color_stack) do
+      local r, g, b, a = convertColorRange(value.color[1], value.color[2], value.color[3], nil)
+      love.graphics.setColor(r, g, b, a)
+      love.graphics.polygon('fill', getPolyForRect({
+         x = x + (index - 1) * grad_width,
+         y = y,
+         width = grad_width,
+         height = grad_height,
+         angle = 0
+      }))
+      love.graphics.setColor(255, 255, 255, 255)
+      --
+      index = index + 1
+    end
+  else
+    -- recipe is built then
+    love.graphics.setColor(convertColorRange(97, 56, 156))
+    love.graphics.polygon('fill', getPolyForRect({
+       x = x,
+       y = y,
+       width = Ball.width,
+       height = Ball.height,
+       angle = 0
+    }))
     love.graphics.setColor(255, 255, 255, 255)
   end
 end
@@ -774,13 +768,30 @@ Ball.draw = function(x, y)
   end
 
   love.graphics.setColor(0, 0, 0, 1)
-  love.graphics.rectangle(
-    'line',
-     x,
-     y,
-     Ball.width,
-     Ball.height
-   )
+
+  local sat_body = getSatBodyforRect({
+    x = x,
+    y = y,
+    width = Ball.width,
+    height = Ball.height,
+    angle = Ball.angle
+  })
+
+  local vertices = math.rect_vertices(sat_body.position, sat_body.size, sat_body.rot)
+  local v = {}
+  for i=1, #vertices do
+    table.insert(v, vertices[i][1])
+    table.insert(v, vertices[i][2])
+  end
+
+  love.graphics.polygon("line",v)
+  -- love.graphics.rectangle(
+  --   'line',
+  --    x,
+  --    y,
+  --    Ball.width,
+  --    Ball.height
+  --  )
 
   -- debug
   love.graphics.origin()
@@ -843,8 +854,8 @@ Ball.handleColorCollision = function(index, object, dt)
     Ball.nested_color_stack[object.id] = object
     --
     if Ball.current_color ~= nil then
-      local current_color_index = lume.find(levels[current_level].static_objects[1].recipe, Ball.current_color)
-      local collided_color_index = lume.find(levels[current_level].static_objects[1].recipe, object.id)
+      local current_color_index = lume.find(recipes[current_level], Ball.current_color)
+      local collided_color_index = lume.find(recipes[current_level], object.id)
       if checkIfIsCorrectColor(object.id) then
         save_as_last_color_table(levels[current_level].static_objects)
         table.remove(levels[current_level].static_objects, index)
@@ -879,10 +890,14 @@ Ball.handlePortalCollision = function(index, object, dt)
     width = Ball.width,
     height = Ball.height,
   }, object) then
-    local recipe = levels[current_level].static_objects[1].recipe
+    local recipe = recipes[current_level]
     local s1, s2 = table.concat(Ball.color_stack, ''), table.concat(recipe)
     if s1 == s2 then
-      game_state = 'won'
+      --game_state = 'won'
+      current_level = current_level + 1
+      Ball.color_stack = {}
+      Ball.nested_color_stack = {}
+      Ball.color = nil
     end
   end
 end
@@ -945,13 +960,8 @@ function draw_linear_enemy(lin_enemy)
   love.graphics.rotate(math.abs(lin_enemy.angle))
   love.graphics.translate(-lin_enemy.x - lin_enemy.width/2, -lin_enemy.y - lin_enemy.height/2)
 
-  love.graphics.rectangle(
-    'fill',
-    lin_enemy.x,
-    lin_enemy.y,
-    50,
-    100
-  )
+  -- draw polygon
+  love.graphics.polygon('fill', getPolyForRect(lin_enemy))
 
   love.graphics.pop()
 
@@ -1032,13 +1042,15 @@ function drawColorObject(object)
   local r, g, b, a = object.color[1], object.color[2], object.color[3], nil
   love.graphics.setColor(convertColorRange(r, g, b, a))
 
-  love.graphics.rectangle(
-    'fill',
-     object.x,
-     object.y,
-     15,
-     15
-   )
+
+  love.graphics.polygon('fill', getPolyForRect(object))
+  -- love.graphics.rectangle(
+  --   'fill',
+  --    object.x,
+  --    object.y,
+  --    15,
+  --    15
+  --  )
 
    love.graphics.setColor(255, 255, 255, 255)
 end
@@ -1047,15 +1059,9 @@ function drawPortalObject(object)
   local r, g, b, a = object.color[1], object.color[2], object.color[3], nil
   love.graphics.setColor(convertColorRange(r, g, b, a))
 
-  love.graphics.rectangle(
-    'fill',
-     object.x,
-     object.y,
-     object.width,
-     object.height
-   )
+  love.graphics.polygon('fill', getPolyForRect(object))
 
-   love.graphics.setColor(255, 255, 255, 255)
+  love.graphics.setColor(255, 255, 255, 255)
 end
 
 function drawTransparencyObject(object)
@@ -1111,7 +1117,7 @@ end
 
 -- Utilities
 function checkIfIsCorrectColor(color)
-  local recipe = levels[current_level].static_objects[1].recipe
+  local recipe = recipes[current_level]
 
   local possible_color_stack = (copy(Ball.color_stack))
   table.insert(possible_color_stack, color)
