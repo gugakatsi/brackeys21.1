@@ -5,23 +5,29 @@ MENU.font = {}
 
 MENU.current_button = 0
 MENU.menu_buttons = {
-  {
+  [1] = {
     title = 'play',
     onPress = {},
     active = true,
     margin_right = 150
   },
-  {
+  [2] = {
     title = 'settings',
     onPress = {},
     active = false,
-    margin_right = 400
+    margin_right = 500
   },
-  {
+  [3] = {
+    title = 'editor',
+    onPress = {},
+    active = false,
+    margin_right = 100
+  },
+  [4] = {
     title = 'quit',
     onPress = {},
     active = false,
-    margin_right = 120
+    margin_right = 150
   }
 }
 
@@ -36,17 +42,26 @@ MENU.running_text_titles = {
     title = "Colorful toys are wonderful things",
     x = 400,
     y = love.graphics.getHeight() - 56
+  },
+  {
+    title = "Press play already",
+    x = 900,
+    y = love.graphics.getHeight() - 56
   }
 }
 MENU.running_text_index = 1
 
 
-function MENU.load()
+function MENU.load(onPlay, onQuit, onSettings, onEditor)
+  MENU.menu_buttons[1].onPress = onPlay
+  MENU.menu_buttons[2].onPress = onSettings
+  MENU.menu_buttons[3].onPress = onEditor
+  MENU.menu_buttons[4].onPress = onQuit
 end
 
 function MENU.update(dt)
   for index, title_object in pairs(MENU.running_text_titles) do
-    title_object.x = (title_object.x + 30 * dt) % love.graphics.getWidth()
+    title_object.x = (title_object.x + 30 * dt) % (love.graphics.getWidth() + 400)
   end
 end
 
@@ -59,7 +74,9 @@ function MENU.draw()
     0
   )
   -- guis
-  for index, button in pairs(MENU.menu_buttons) do
+  for index = 1, #MENU.menu_buttons do
+    local button = MENU.menu_buttons[index]
+
     love.graphics.setColor(1, 1, 1, 0.7)
     if button.active then love.graphics.setColor(1, 1, 1, 1) end
 
@@ -81,6 +98,7 @@ function MENU.draw()
     )
     love.graphics.setColor(255, 255, 255, 255)
   end
+
   -- running title
   for index, title_object in pairs(MENU.running_text_titles) do
     love.graphics.print(
@@ -109,6 +127,11 @@ function MENU.onKeyboardPress(key)
     -- MENU.current_button = (MENU.current_button + 1) % #MENU.menu_buttons
   elseif key == 'down' or key == 's' then
     -- MENU.current_button = (MENU.current_button + 1) % #MENU.menu_buttons
+  end
+
+  -- handle press
+  if key == 'enter' or key == 'space' then
+    MENU.menu_buttons[MENU.current_button + 1].onPress()
   end
 end
 

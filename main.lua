@@ -329,7 +329,7 @@ local function initAssets()
 end
 
 local function initShaders()
-  effect = moonshine(moonshine.effects.crt)
+  effect = moonshine(moonshine.effects.crt).chain(moonshine.effects.vignette)
 
   impulsive_effect = love.graphics.newShader[[
      extern number curr_radius;
@@ -407,11 +407,30 @@ local function initTweensAndTimers()
   end)
 end
 
+function onPlayPress()
+  game_state = 'play'
+  print('plei')
+end
+
+function onSettingsPress()
+  print('settings')
+end
+
+function onEditorPress()
+  print('editor')
+end
+
+function onQuitPress()
+  love.event.quit()
+end
+
 function love.load()
   --
   love.graphics.setDefaultFilter("nearest")
   --
   math.randomseed(os.time())
+  -- init other screens and modals
+  MENU.load(onPlayPress, onQuitPress, onSettingsPress, onEditorPress)
   -- init shaders
   initShaders()
   -- assets etc...
