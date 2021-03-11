@@ -799,7 +799,7 @@ Ball.update = function(dt)
 
   -- Gravity
   local o = Ball
-  if (o.y + s_margin_y) <= 400 and (o.y + s_margin_y) >= 175 then
+  if (o.y + s_margin_y) <= 415 and (o.y + s_margin_y) >= 185 then
     o.y = o.y + GravityBox.y_gravity * dt
   else
     o.sticking = 1
@@ -812,11 +812,11 @@ Ball.update = function(dt)
     end
   end
 
-  if (o.x + s_margin_x) >= 325 and (o.x + s_margin_x) <= 550 then
+  if (o.x + s_margin_x) >= 335 and (o.x + s_margin_x) <= 565 then
     o.x = o.x + GravityBox.x_gravity * dt
   else
     o.sticking = 1
-    if (o.x + s_margin_x) <= 325 then
+    if (o.x + s_margin_x) <= 335 then
       o.x = o.x + 2
       GravityBox.x_gravity = 0
     elseif (o.x + s_margin_x) >= 475 then
