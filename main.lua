@@ -282,7 +282,7 @@ local function onEditorObjectDismiss()
 end
 
 -- game
-local game_state = 'menu' -- play, menu, splash, game-over, game-won aka next chapter
+local game_state = 'play' -- play, menu, splash, game-over, game-won aka next chapter
 
 local gravity_point_x = love.graphics.getWidth()/2
 local gravity_point_y = love.graphics.getHeight() - 50
@@ -318,12 +318,34 @@ Ball.current_color = nil
 Ball.color_stack = {}
 Ball.nested_color_stack = {}
 
+-- top level indicator
+local Indicator = {}
+Indicator.x = 32
+Indicator.y = 0
+
+local Instructions = {}
+Instructions.x = 0
+Instructions.y = 0
+Instructions.objects = {
+  {
+    type = "lives",
+    title = "3x",
+    sprite = ""
+  },
+  {
+    type = "recipe",
+    title = "color order",
+    sprite = ""
+  }
+}
+
 -- for reseting level table
 local root_color_table = {}
 local last_color_table = {}
 
 local function initAssets()
   gravity_box_sprite = love.graphics.newImage('assets/box.png')
+  indicator_sprite = love.graphics.newImage('assets/indicator.png')
   background_sprite = love.graphics.newImage('assets/background.png')
   main_menu_test = love.graphics.newImage('assets/main_menu.png')
 end
@@ -495,6 +517,7 @@ function love.draw()
 
       --
       GravityBox.draw()
+      Indicator.draw()
     end)
   elseif game_state == 'menu' then
     effect(function()
@@ -665,6 +688,18 @@ GravityBox.calculateGravity = function(dx, dy)
   GravityBox.angular_vel = GravityBox.angular_vel + 0.5 * dy
 end
 
+-- Indicator
+Indicator.draw = function()
+  love.graphics.draw(
+    indicator_sprite,
+    Indicator.x,
+    Indicator.y,
+    0,
+    0.5
+  )
+end
+
+-- Ball
 Ball.isInAir = function()
   if Ball.sticking == 1 then
     return false
@@ -923,11 +958,12 @@ Ball.handlePortalCollision = function(index, object, dt)
     local recipe = recipes[current_level]
     local s1, s2 = table.concat(Ball.color_stack, ''), table.concat(recipe)
     if s1 == s2 then
-      --game_state = 'won'
+      -- game_state = 'won'
       current_level = current_level + 1
       Ball.color_stack = {}
       Ball.nested_color_stack = {}
       Ball.color = nil
+      Indicator.x = (current_level-1) * 150 + 32
     end
   end
 end
