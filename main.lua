@@ -448,7 +448,7 @@ end
 
 function love.load()
   --
-  love.graphics.setDefaultFilter("nearest")
+  -- love.graphics.setDefaultFilter("nearest")
   --
   math.randomseed(os.time())
   -- init other screens and modals
@@ -661,13 +661,6 @@ GravityBox.update = function(dt)
   end
 
   Ball.update(dt)
-
-  -- apply Gravity and Check for edges
-  for k, o in pairs(GravityBox.objects) do
-    if o.static == false then
-
-    end
-  end
 end
 
 GravityBox.calculateGravity = function(dx, dy)
@@ -708,36 +701,6 @@ Ball.isInAir = function()
 end
 
 Ball.update = function(dt)
-  -- Gravity
-  if Ball.state ~= 'frozen' then
-    local o = Ball
-    if (o.y + s_margin_y) <= 400 and (o.y + s_margin_y) >= 175 then
-      o.y = o.y + GravityBox.y_gravity * dt
-    else
-      o.sticking = 1
-      if (o.y + s_margin_y) >= 400 then
-        o.y = o.y - 2
-        GravityBox.y_gravity = 0
-      elseif (o.y + s_margin_y) <= 200 then
-        o.y = o.y + 2
-        GravityBox.y_gravity = 0
-      end
-    end
-
-    if (o.x + s_margin_x) >= 325 and (o.x + s_margin_x) <= 550 then
-      o.x = o.x + GravityBox.x_gravity * dt
-    else
-      o.sticking = 1
-      if (o.x + s_margin_x) <= 325 then
-        o.x = o.x + 2
-        GravityBox.x_gravity = 0
-      elseif (o.x + s_margin_x) >= 475 then
-        o.x = o.x - 2
-        GravityBox.x_gravity = 0
-      end
-    end
-  end
-
   -- collisions
   for k, v in pairs(levels[current_level]) do
     for index, object in pairs(v) do
@@ -787,8 +750,78 @@ Ball.update = function(dt)
 
       local collide, mtv_axis, mtv = SAT.is_colliding(sat_1, sat_2, false)
       if collide then
-        Ball.state = 'frozen'
+        if o.type == 'barricade' then
+          -- testing rotated object
+          print('COLLIDE')
+          print_r(mtv_axis)
+          print_r(vector.normalize({GravityBox.x_gravity, GravityBox.y_gravity}))
+          print('Subed vector')
+          print_r(vector.substract(
+            vector.normalize({GravityBox.x_gravity, GravityBox.y_gravity}),
+            mtv_axis
+          ))
+          print('========')
+
+          local normalized_gravity_vector = vector.normalize({GravityBox.x_gravity, GravityBox.y_gravity})
+          local sub_vector = vector.substract(
+            normalized_gravity_vector,
+            mtv_axis
+          )
+          Ball.angle = o.angle
+
+          -- angular velocity style ?
+          print(lume.angle(
+            normalized_gravity_vector[1],
+            normalized_gravity_vector[2],
+            mtv_axis[1],
+            mtv_axis[2]
+          ))
+          local angle = lume.angle(
+            normalized_gravity_vector[1],
+            normalized_gravity_vector[2],
+            mtv_axis[1],
+            mtv_axis[2]
+          )
+
+          GravityBox.x_gravity = GravityBox.x_gravity + math.cos(angle) * 20
+          GravityBox.y_gravity = GravityBox.y_gravity + math.sin(angle) * 20
+
+          Ball.x = (Ball.x) + mtv_axis[1]*1
+          Ball.y = (Ball.y) + mtv_axis[2]*1
+
+          --
+        elseif o.type == 'linear' then
+          -- remove color or whatever
+        end
       end
+    end
+  end
+
+  -- Gravity
+  local o = Ball
+  if (o.y + s_margin_y) <= 400 and (o.y + s_margin_y) >= 175 then
+    o.y = o.y + GravityBox.y_gravity * dt
+  else
+    o.sticking = 1
+    if (o.y + s_margin_y) >= 400 then
+      o.y = o.y - 2
+      GravityBox.y_gravity = 0
+    elseif (o.y + s_margin_y) <= 200 then
+      o.y = o.y + 2
+      GravityBox.y_gravity = 0
+    end
+  end
+
+  if (o.x + s_margin_x) >= 325 and (o.x + s_margin_x) <= 550 then
+    o.x = o.x + GravityBox.x_gravity * dt
+  else
+    o.sticking = 1
+    if (o.x + s_margin_x) <= 325 then
+      o.x = o.x + 2
+      GravityBox.x_gravity = 0
+    elseif (o.x + s_margin_x) >= 475 then
+      o.x = o.x - 2
+      GravityBox.x_gravity = 0
     end
   end
 end
