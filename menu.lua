@@ -6,25 +6,29 @@ MENU.font = {}
 MENU.current_button = 0
 MENU.menu_buttons = {
   [1] = {
-    title = 'play',
+    title = 'Play',
+    desc = 'premade levels',
     onPress = {},
     active = true,
     margin_right = 150
   },
   [2] = {
-    title = 'settings',
+    title = 'Settings',
+    desc = 'get customized',
     onPress = {},
     active = false,
     margin_right = 500
   },
   [3] = {
-    title = 'editor',
+    title = 'Editor',
+    desc = 'make your own',
     onPress = {},
     active = false,
     margin_right = 100
   },
   [4] = {
-    title = 'quit',
+    title = 'Quit',
+    desc = 'see you soon',
     onPress = {},
     active = false,
     margin_right = 150
@@ -96,6 +100,14 @@ function MENU.draw()
       100 * (index - 1) + button.margin_right + 8,
       225 + 16
     )
+
+    love.graphics.setColor(0, 0, 0, 0.7)
+    love.graphics.print(
+      button.desc,
+      100 * (index - 1) + button.margin_right + 8,
+      225 + 32
+    )
+
     love.graphics.setColor(255, 255, 255, 255)
   end
 

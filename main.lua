@@ -282,7 +282,7 @@ local function onEditorObjectDismiss()
 end
 
 -- game
-local game_state = 'play' -- play, menu, splash, game-over, game-won aka next chapter
+local game_state = 'menu' -- play, menu, splash, game-over, game-won aka next chapter
 
 local gravity_point_x = love.graphics.getWidth()/2
 local gravity_point_y = love.graphics.getHeight() - 50
@@ -458,7 +458,7 @@ function love.load()
   -- assets etc...
   initAssets()
   -- curr level
-  current_level = 1
+  current_level = 4
   root_color_table = copy(levels[current_level].static_objects)
   save_as_last_color_table(levels[current_level].static_objects)
   -- init player
@@ -883,7 +883,7 @@ Ball.draw = function(x, y)
     table.insert(v, vertices[i][2])
   end
 
-  love.graphics.polygon("line",v)
+  love.graphics.polygon("line", v)
   -- love.graphics.rectangle(
   --   'line',
   --    x,
@@ -999,7 +999,7 @@ Ball.handlePortalCollision = function(index, object, dt)
       -- save current new level table WAS BUG :d
       save_as_last_color_table(levels[current_level].static_objects)
       -- update gui
-      Indicator.x = (current_level-1) * 150 + 32
+      Indicator.x = (current_level - 1) * 150 + 32
     end
   end
 end

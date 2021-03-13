@@ -5,9 +5,8 @@ recipes = {
     "blue"
   },
   {
-    "red",
-    "green",
-    "blue"
+    "white",
+    "black"
   },
   {
     "red",
