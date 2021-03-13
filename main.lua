@@ -309,7 +309,7 @@ GravityBox.objects = {}
 local Ball = {}
 Ball.static = false
 Ball.sticking = 0
-Ball.x = 200
+Ball.x = 350
 Ball.y = 16
 Ball.angle = 0
 Ball.width = 15
@@ -752,15 +752,15 @@ Ball.update = function(dt)
       if collide then
         if o.type == 'barricade' then
           -- testing rotated object
-          print('COLLIDE')
-          print_r(mtv_axis)
-          print_r(vector.normalize({GravityBox.x_gravity, GravityBox.y_gravity}))
-          print('Subed vector')
-          print_r(vector.substract(
-            vector.normalize({GravityBox.x_gravity, GravityBox.y_gravity}),
-            mtv_axis
-          ))
-          print('========')
+          -- print('COLLIDE')
+          -- print_r(mtv_axis)
+          -- print_r(vector.normalize({GravityBox.x_gravity, GravityBox.y_gravity}))
+          -- print('Subed vector')
+          -- print_r(vector.substract(
+          --   vector.normalize({GravityBox.x_gravity, GravityBox.y_gravity}),
+          --   mtv_axis
+          -- ))
+          -- print('========')
 
           local normalized_gravity_vector = vector.normalize({GravityBox.x_gravity, GravityBox.y_gravity})
           local sub_vector = vector.substract(
@@ -792,6 +792,9 @@ Ball.update = function(dt)
           --
         elseif o.type == 'linear' then
           -- remove color or whatever
+          -- Ball.current_color = nil
+          -- Ball.color_stack = {}
+          -- levels[current_level].static_objects = root_color_table
         end
       end
     end
@@ -831,8 +834,8 @@ Ball.drawGradient = function(x, y)
   local grad_height = Ball.height
 
   if #Ball.color_stack ~= #recipes[current_level] then
-    local index = 1
-    for key, value in pairs(Ball.nested_color_stack) do
+    for index, id in pairs(Ball.color_stack) do
+      local value = Ball.nested_color_stack[id]
       local r, g, b, a = convertColorRange(value.color[1], value.color[2], value.color[3], nil)
       love.graphics.setColor(r, g, b, a)
       love.graphics.polygon('fill', getPolyForRect({
@@ -843,10 +846,8 @@ Ball.drawGradient = function(x, y)
          angle = 0
       }))
       love.graphics.setColor(255, 255, 255, 255)
-      --
-      index = index + 1
     end
-  else
+  elseif #Ball.color_stack == #recipes[current_level] then
     -- recipe is built then
     love.graphics.setColor(convertColorRange(97, 56, 156))
     love.graphics.polygon('fill', getPolyForRect({
@@ -948,7 +949,7 @@ Ball.handleColorCollision = function(index, object, dt)
     width = Ball.width,
     height = Ball.height
   }, object) then
-    -- hecky way or shortcut
+    --
     Ball.nested_color_stack[object.id] = object
     --
     if Ball.current_color ~= nil then
@@ -959,23 +960,22 @@ Ball.handleColorCollision = function(index, object, dt)
         table.remove(levels[current_level].static_objects, index)
         Ball.current_color = object.id
         table.insert(Ball.color_stack, object.id)
-
-        print('Ball stack on right')
-        print_r(Ball.color_stack)
+        -- hecky way or shortcut
+        -- Ball.nested_color_stack[object.id] = object
+        --table.insert(Ball.nested_color_stack, object)
       else
         local last_color_table = get_last_color_table()
         levels[current_level].static_objects = last_color_table
         Ball.current_color = Ball.color_stack[#Ball.color_stack - 1] -- maybe throws error
         table.remove(Ball.color_stack, #Ball.color_stack)
+        -- table.remove(Ball.nested_color_stack, #Ball.color_stack)
         save_as_last_color_table(levels[current_level].static_objects)
-
-        print('Ball stack on wrong')
-        print_r(Ball.color_stack)
       end
     else
       save_as_last_color_table(levels[current_level].static_objects)
       Ball.current_color = object.id
       table.insert(Ball.color_stack, object.id)
+      -- table.insert(Ball.nested_color_stack, object)
       table.remove(levels[current_level].static_objects, index)
     end
   end

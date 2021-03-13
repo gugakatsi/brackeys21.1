@@ -107,16 +107,17 @@ return {
    {52},
    {53},
    {54},
-   {55},
    {48},
    {49},
-   {54},
+   {53},
+   {47},
 },
 -- Table: {17}
 {
 },
 -- Table: {18}
 {
+   {55},
    {56},
    {57},
    {58},
@@ -124,81 +125,85 @@ return {
    {60},
    {61},
    {62},
-   {63},
+   {62},
+   {59},
+   {56},
+   {60},
+   {57},
 },
 -- Table: {19}
 {
 },
 -- Table: {20}
 {
-   ["angle"]=-1.6,
-   ["x"]=451,
-   ["y"]=232,
-   ["type"]="barricade",
-   ["height"]=20,
    ["width"]=110,
+   ["type"]="barricade",
+   ["y"]=232,
+   ["x"]=451,
+   ["height"]=20,
+   ["angle"]=-1.6,
 },
 -- Table: {21}
 {
-   ["angle"]=0,
-   ["x"]=418,
-   ["y"]=348,
-   ["type"]="barricade",
-   ["height"]=20,
    ["width"]=110,
+   ["type"]="barricade",
+   ["y"]=348,
+   ["x"]=418,
+   ["height"]=20,
+   ["angle"]=0,
 },
 -- Table: {22}
 {
-   ["angle"]=0,
-   ["x"]=517,
-   ["y"]=348,
-   ["type"]="barricade",
-   ["height"]=20,
    ["width"]=110,
+   ["type"]="barricade",
+   ["y"]=348,
+   ["x"]=517,
+   ["height"]=20,
+   ["angle"]=0,
 },
 -- Table: {23}
 {
-   ["angle"]=0,
+   ["x"]=380,
    ["id"]="green",
    ["y"]=210,
    ["item_name"]="color",
-   ["width"]=15,
+   ["angle"]=0,
    ["type"]="color",
-   ["color"]={64},
+   ["color"]={63},
    ["height"]=15,
-   ["x"]=380,
+   ["width"]=15,
 },
 -- Table: {24}
 {
-   ["angle"]=0,
+   ["x"]=526,
    ["id"]="blue",
    ["y"]=322,
    ["item_name"]="color",
-   ["width"]=15,
+   ["angle"]=0,
    ["type"]="color",
-   ["color"]={65},
+   ["color"]={64},
    ["height"]=15,
-   ["x"]=526,
+   ["width"]=15,
 },
 -- Table: {25}
 {
-   ["angle"]=0,
+   ["x"]=536,
    ["id"]="red",
    ["y"]=203,
    ["item_name"]="color",
-   ["width"]=15,
+   ["angle"]=0,
    ["type"]="color",
-   ["color"]={66},
+   ["color"]={65},
    ["height"]=15,
-   ["x"]=536,
+   ["width"]=15,
 },
 -- Table: {26}
 {
    ["x"]=531,
-   ["color"]={67},
+   ["color"]={66},
    ["y"]=383,
    ["item_name"]="portal",
-   ["recipe"]={68},
+   ["recipe"]={67},
    ["type"]="portal",
    ["angle"]=0,
    ["height"]=35,
@@ -206,68 +211,68 @@ return {
 },
 -- Table: {27}
 {
-   ["width"]=110,
    ["angle"]=4,
-   ["type"]="barricade",
    ["x"]=399,
-   ["height"]=20,
    ["y"]=252,
+   ["type"]="barricade",
+   ["height"]=20,
+   ["width"]=110,
 },
 -- Table: {28}
 {
-   ["width"]=110,
    ["angle"]=4,
-   ["type"]="barricade",
    ["x"]=496,
-   ["height"]=20,
    ["y"]=342,
+   ["type"]="barricade",
+   ["height"]=20,
+   ["width"]=110,
 },
 -- Table: {29}
 {
-   ["width"]=15,
+   ["angle"]=0,
    ["id"]="red",
    ["y"]=256,
    ["item_name"]="color",
-   ["x"]=445,
+   ["width"]=15,
    ["type"]="color",
-   ["color"]={69},
+   ["color"]={68},
    ["height"]=15,
-   ["angle"]=0,
+   ["x"]=445,
 },
 -- Table: {30}
 {
-   ["width"]=15,
+   ["angle"]=0,
    ["id"]="red",
    ["y"]=353,
    ["item_name"]="color",
-   ["x"]=442,
+   ["width"]=15,
    ["type"]="color",
-   ["color"]={70},
+   ["color"]={69},
    ["height"]=15,
-   ["angle"]=0,
+   ["x"]=442,
 },
 -- Table: {31}
 {
-   ["x"]=479,
+   ["speed_y"]=0,
    ["movementTime"]=5,
    ["y"]=386.91976404007,
    ["endingY"]=480,
-   ["speed_y"]=0,
+   ["x"]=479,
    ["startingY"]=120,
-   ["angle"]=1.942890293094e-16,
+   ["width"]=50,
    ["speed_x"]=0,
    ["type"]="linear",
    ["speed"]=30,
    ["height"]=100,
-   ["width"]=50,
+   ["angle"]=1.942890293094e-16,
 },
 -- Table: {32}
 {
    ["x"]=455,
-   ["color"]={71},
+   ["color"]={70},
    ["y"]=303,
    ["item_name"]="portal",
-   ["recipe"]={72},
+   ["recipe"]={71},
    ["type"]="portal",
    ["width"]=35,
    ["height"]=35,
@@ -275,12 +280,12 @@ return {
 },
 -- Table: {33}
 {
-   ["width"]=110,
    ["angle"]=-1.942890293094e-16,
-   ["type"]="barricade",
    ["x"]=425,
-   ["height"]=20,
    ["y"]=317,
+   ["type"]="barricade",
+   ["height"]=20,
+   ["width"]=110,
 },
 -- Table: {34}
 {
@@ -304,56 +309,56 @@ return {
 },
 -- Table: {36}
 {
-   ["width"]=15,
+   ["angle"]=0,
    ["id"]="red",
    ["y"]=278,
    ["item_name"]="color",
-   ["x"]=542,
+   ["width"]=15,
    ["type"]="color",
-   ["color"]={73},
+   ["color"]={72},
    ["height"]=15,
-   ["angle"]=0,
+   ["x"]=542,
 },
 -- Table: {37}
 {
-   ["width"]=15,
+   ["angle"]=0,
    ["id"]="red",
    ["y"]=374,
    ["item_name"]="color",
-   ["x"]=477,
+   ["width"]=15,
    ["type"]="color",
-   ["color"]={74},
+   ["color"]={73},
    ["height"]=15,
-   ["angle"]=0,
+   ["x"]=477,
 },
 -- Table: {38}
 {
-   ["width"]=15,
+   ["angle"]=0,
    ["id"]="red",
    ["y"]=196,
    ["item_name"]="color",
-   ["x"]=541,
+   ["width"]=15,
    ["type"]="color",
-   ["color"]={75},
+   ["color"]={74},
    ["height"]=15,
-   ["angle"]=0,
+   ["x"]=541,
 },
 -- Table: {39}
 {
-   ["width"]=110,
    ["angle"]=0,
-   ["type"]="barricade",
    ["x"]=519,
-   ["height"]=20,
    ["y"]=244,
+   ["type"]="barricade",
+   ["height"]=20,
+   ["width"]=110,
 },
 -- Table: {40}
 {
    ["x"]=534,
-   ["color"]={76},
+   ["color"]={75},
    ["y"]=385,
    ["item_name"]="portal",
-   ["recipe"]={77},
+   ["recipe"]={76},
    ["type"]="portal",
    ["angle"]=0,
    ["height"]=35,
@@ -361,65 +366,65 @@ return {
 },
 -- Table: {41}
 {
-   ["width"]=80,
-   ["x"]=405,
-   ["type"]="swing",
-   ["y"]=251,
-   ["height"]=15,
    ["angle"]=-0.8,
+   ["y"]=251,
+   ["type"]="swing",
+   ["x"]=405,
+   ["height"]=15,
+   ["width"]=80,
 },
 -- Table: {42}
 {
-   ["width"]=80,
-   ["x"]=497,
-   ["type"]="swing",
-   ["y"]=338,
-   ["height"]=15,
    ["angle"]=0.76769049009305,
+   ["y"]=338,
+   ["type"]="swing",
+   ["x"]=497,
+   ["height"]=15,
+   ["width"]=80,
 },
 -- Table: {43}
 {
-   ["angle"]=0,
-   ["color"]={78},
+   ["x"]=490,
+   ["color"]={77},
    ["y"]=293,
    ["item_name"]="color",
-   ["width"]=15,
+   ["angle"]=0,
    ["type"]="color",
    ["id"]="red",
    ["height"]=15,
-   ["x"]=490,
+   ["width"]=15,
 },
 -- Table: {44}
 {
-   ["angle"]=0,
-   ["color"]={79},
+   ["x"]=440,
+   ["color"]={78},
    ["y"]=245,
    ["item_name"]="color",
-   ["width"]=15,
+   ["angle"]=0,
    ["type"]="color",
    ["id"]="red",
    ["height"]=15,
-   ["x"]=440,
+   ["width"]=15,
 },
 -- Table: {45}
 {
-   ["angle"]=0,
-   ["color"]={80},
+   ["x"]=534,
+   ["color"]={79},
    ["y"]=337,
    ["item_name"]="color",
-   ["width"]=15,
+   ["angle"]=0,
    ["type"]="color",
    ["id"]="red",
    ["height"]=15,
-   ["x"]=534,
+   ["width"]=15,
 },
 -- Table: {46}
 {
    ["x"]=336,
-   ["color"]={81},
+   ["color"]={80},
    ["y"]=382,
    ["item_name"]="portal",
-   ["recipe"]={82},
+   ["recipe"]={81},
    ["type"]="portal",
    ["width"]=35,
    ["height"]=35,
@@ -427,226 +432,220 @@ return {
 },
 -- Table: {47}
 {
-   ["x"]=343,
-   ["color"]={83},
-   ["y"]=174,
+   ["x"]=353,
+   ["color"]={82},
+   ["y"]=203,
    ["item_name"]="portal",
-   ["recipe"]={84},
+   ["recipe"]={83},
    ["type"]="portal",
    ["width"]=35,
    ["height"]=35,
-   ["angle"]=-0.1,
+   ["angle"]=0,
 },
 -- Table: {48}
 {
-   ["x"]=381,
-   ["width"]=110,
-   ["type"]="barricade",
-   ["y"]=256,
-   ["height"]=20,
    ["angle"]=0,
+   ["y"]=256,
+   ["type"]="barricade",
+   ["width"]=110,
+   ["height"]=20,
+   ["x"]=381,
 },
 -- Table: {49}
 {
-   ["x"]=517,
-   ["width"]=110,
-   ["type"]="barricade",
-   ["y"]=341,
-   ["height"]=20,
    ["angle"]=2.7755575615629e-17,
+   ["y"]=341,
+   ["type"]="barricade",
+   ["width"]=110,
+   ["height"]=20,
+   ["x"]=517,
 },
 -- Table: {50}
 {
-   ["width"]=80,
-   ["x"]=386,
-   ["type"]="swing",
-   ["y"]=342,
-   ["height"]=15,
    ["angle"]=5.0763475977304,
+   ["y"]=342,
+   ["type"]="swing",
+   ["x"]=386,
+   ["height"]=15,
+   ["width"]=80,
 },
 -- Table: {51}
 {
-   ["angle"]=0,
-   ["color"]={85},
-   ["y"]=347,
+   ["x"]=452,
+   ["color"]={84},
+   ["y"]=278,
    ["item_name"]="color",
-   ["width"]=15,
+   ["angle"]=0,
    ["type"]="color",
    ["id"]="red",
    ["height"]=15,
-   ["x"]=344,
+   ["width"]=15,
 },
 -- Table: {52}
 {
-   ["angle"]=0,
-   ["color"]={86},
-   ["y"]=278,
+   ["x"]=530,
+   ["color"]={85},
+   ["y"]=392,
    ["item_name"]="color",
-   ["width"]=15,
+   ["angle"]=0,
    ["type"]="color",
    ["id"]="red",
    ["height"]=15,
-   ["x"]=452,
+   ["width"]=15,
 },
 -- Table: {53}
 {
    ["angle"]=0,
-   ["color"]={87},
-   ["y"]=392,
-   ["item_name"]="color",
-   ["width"]=15,
-   ["type"]="color",
-   ["id"]="red",
-   ["height"]=15,
-   ["x"]=530,
-},
--- Table: {54}
-{
-   ["width"]=50,
    ["movementTime"]=5,
-   ["y"]=355.83884594969,
+   ["y"]=281.88671382001,
    ["endingY"]=480,
-   ["angle"]=0,
+   ["width"]=50,
    ["startingY"]=120,
-   ["x"]=452,
+   ["speed_y"]=0,
    ["speed_x"]=0,
    ["type"]="linear",
    ["speed"]=30,
    ["height"]=100,
-   ["speed_y"]=0,
+   ["x"]=452,
 },
--- Table: {55}
+-- Table: {54}
 {
-   ["angle"]=0,
-   ["color"]={88},
+   ["x"]=488,
+   ["color"]={86},
    ["y"]=223,
    ["item_name"]="color",
-   ["width"]=15,
+   ["angle"]=0,
    ["type"]="color",
    ["id"]="red",
    ["height"]=15,
-   ["x"]=488,
+   ["width"]=15,
+},
+-- Table: {55}
+{
+   ["x"]=407,
+   ["width"]=110,
+   ["type"]="barricade",
+   ["y"]=230,
+   ["height"]=20,
+   ["angle"]=1.6,
 },
 -- Table: {56}
 {
-   ["angle"]=1.6,
-   ["x"]=407,
-   ["y"]=230,
+   ["x"]=506,
    ["width"]=110,
-   ["height"]=20,
    ["type"]="barricade",
+   ["y"]=369,
+   ["height"]=20,
+   ["angle"]=-1.6,
 },
 -- Table: {57}
 {
-   ["angle"]=-1.6,
-   ["x"]=510,
-   ["y"]=366,
-   ["width"]=110,
-   ["height"]=20,
-   ["type"]="barricade",
-},
--- Table: {58}
-{
    ["shrinkTime"]=5,
-   ["x"]=450,
+   ["x"]=457,
    ["startingRadius"]=15,
-   ["y"]=302,
+   ["y"]=297,
    ["type"]="impulsive",
    ["currentRadius"]=82.622619314248,
    ["endingRadius"]=85,
 },
--- Table: {59}
+-- Table: {58}
 {
-   ["width"]=15,
-   ["color"]={89},
+   ["angle"]=0,
+   ["color"]={87},
    ["y"]=237,
    ["item_name"]="color",
-   ["x"]=432,
+   ["width"]=15,
    ["type"]="color",
    ["id"]="red",
    ["height"]=15,
+   ["x"]=432,
+},
+-- Table: {59}
+{
    ["angle"]=0,
+   ["color"]={88},
+   ["y"]=341,
+   ["item_name"]="color",
+   ["width"]=15,
+   ["type"]="color",
+   ["id"]="red",
+   ["height"]=15,
+   ["x"]=421,
 },
 -- Table: {60}
 {
-   ["width"]=15,
-   ["color"]={90},
-   ["y"]=333,
+   ["angle"]=0,
+   ["color"]={89},
+   ["y"]=269,
    ["item_name"]="color",
-   ["x"]=412,
+   ["width"]=15,
    ["type"]="color",
    ["id"]="red",
    ["height"]=15,
-   ["angle"]=0,
+   ["x"]=505,
 },
 -- Table: {61}
 {
-   ["width"]=15,
-   ["color"]={91},
-   ["y"]=267,
-   ["item_name"]="color",
-   ["x"]=499,
-   ["type"]="color",
-   ["id"]="red",
-   ["height"]=15,
-   ["angle"]=0,
-},
--- Table: {62}
-{
-   ["angle"]=4.7,
-   ["movementTime"]=5,
-   ["y"]=303,
-   ["endingY"]=480,
    ["width"]=50,
+   ["movementTime"]=5,
+   ["y"]=236.57165528248,
+   ["endingY"]=480,
+   ["angle"]=4.7,
    ["startingY"]=120,
-   ["speed_y"]=0,
+   ["x"]=404.92288651391,
    ["speed_x"]=0,
    ["type"]="linear",
    ["speed"]=30,
    ["height"]=100,
-   ["x"]=553,
+   ["speed_y"]=0,
 },
--- Table: {63}
+-- Table: {62}
 {
-   ["x"]=334,
-   ["color"]={92},
-   ["y"]=383,
+   ["x"]=412,
+   ["color"]={90},
+   ["y"]=404,
    ["item_name"]="portal",
-   ["recipe"]={93},
+   ["recipe"]={91},
    ["type"]="portal",
    ["width"]=35,
    ["height"]=35,
    ["angle"]=0,
 },
--- Table: {64}
+-- Table: {63}
 {
    123,
    239,
    178,
 },
--- Table: {65}
+-- Table: {64}
 {
    0,
    0,
    255,
 },
--- Table: {66}
+-- Table: {65}
 {
    254,
    114,
    114,
 },
--- Table: {67}
+-- Table: {66}
 {
    97,
    56,
    156,
 },
--- Table: {68}
+-- Table: {67}
 {
    "red",
    "green",
    "blue",
+},
+-- Table: {68}
+{
+   254,
+   114,
+   114,
 },
 -- Table: {69}
 {
@@ -656,21 +655,21 @@ return {
 },
 -- Table: {70}
 {
-   254,
-   114,
-   114,
-},
--- Table: {71}
-{
    97,
    56,
    156,
 },
--- Table: {72}
+-- Table: {71}
 {
    "red",
    "green",
    "blue",
+},
+-- Table: {72}
+{
+   254,
+   114,
+   114,
 },
 -- Table: {73}
 {
@@ -686,21 +685,21 @@ return {
 },
 -- Table: {75}
 {
-   254,
-   114,
-   114,
-},
--- Table: {76}
-{
    97,
    56,
    156,
 },
--- Table: {77}
+-- Table: {76}
 {
    "red",
    "green",
    "blue",
+},
+-- Table: {77}
+{
+   254,
+   114,
+   114,
 },
 -- Table: {78}
 {
@@ -716,33 +715,33 @@ return {
 },
 -- Table: {80}
 {
-   254,
-   114,
-   114,
+   97,
+   56,
+   156,
 },
 -- Table: {81}
 {
-   97,
-   56,
-   156,
+   "red",
+   "green",
+   "blue",
 },
 -- Table: {82}
 {
-   "red",
-   "green",
-   "blue",
-},
--- Table: {83}
-{
    97,
    56,
    156,
 },
--- Table: {84}
+-- Table: {83}
 {
    "red",
    "green",
    "blue",
+},
+-- Table: {84}
+{
+   254,
+   114,
+   114,
 },
 -- Table: {85}
 {
@@ -776,23 +775,11 @@ return {
 },
 -- Table: {90}
 {
-   254,
-   114,
-   114,
-},
--- Table: {91}
-{
-   254,
-   114,
-   114,
-},
--- Table: {92}
-{
    97,
    56,
    156,
 },
--- Table: {93}
+-- Table: {91}
 {
    "red",
    "green",
