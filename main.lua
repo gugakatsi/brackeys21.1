@@ -792,9 +792,9 @@ Ball.update = function(dt)
           --
         elseif o.type == 'linear' then
           -- remove color or whatever
-          -- Ball.current_color = nil
-          -- Ball.color_stack = {}
-          -- levels[current_level].static_objects = root_color_table
+          Ball.current_color = nil
+          Ball.color_stack = {}
+          levels[current_level].static_objects = get_last_color_table()
         end
       end
     end
@@ -996,6 +996,9 @@ Ball.handlePortalCollision = function(index, object, dt)
       Ball.color_stack = {}
       Ball.nested_color_stack = {}
       Ball.color = nil
+      -- save current new level table WAS BUG :d
+      save_as_last_color_table(levels[current_level].static_objects)
+      -- update gui
       Indicator.x = (current_level-1) * 150 + 32
     end
   end
