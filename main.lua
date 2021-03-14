@@ -361,9 +361,15 @@ local titles = {
   }
 }
 
+-- timer and lives
+local t_ms = 0
+local t_s = 0
+local t_m = 0
+local lives = 9
+
 -- for reseting level table
--- local root_color_table = {}
--- local last_color_table = {}
+local root_color_table = {}
+local last_color_table = {}
 
 local function initAssets()
   -- fonts
@@ -438,6 +444,22 @@ local function initTweensAndTimers()
         }
       })
     end)
+  end)
+
+  -- Timer
+  Timer.every(0.001, function()
+    if lives > 0 then
+      t_ms = t_ms + 1
+
+      if math.floor(t_ms) >= 1000 then
+        t_ms = 0
+        t_s = t_s + 1
+      end
+
+      if t_s > 59 then
+        t_m = t_m + 1
+      end
+    end
   end)
 end
 
@@ -536,8 +558,8 @@ function love.draw()
       --
       GravityBox.draw()
       Indicator.draw()
-      drawPlayerLives()
-      drawPlayerTimer()
+      drawPlayerLives(lives)
+      drawPlayerTimer(t_ms, t_s, t_m)
       drawRunningText(titles)
     end)
   elseif game_state == 'menu' then
@@ -1319,4 +1341,11 @@ function get_last_color_table()
     return last_color_table
   end
   return {}
+end
+
+-- high scores and stuff
+function saveScore()
+end
+
+function getCurrentHighScore()
 end
