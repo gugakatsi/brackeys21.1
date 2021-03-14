@@ -13,8 +13,8 @@ MENU.menu_buttons = {
     margin_right = 150
   },
   [2] = {
-    title = 'Settings',
-    desc = 'get customized',
+    title = 'High scores',
+    desc = 'toppy toppy',
     onPress = {},
     active = false,
     margin_right = 500

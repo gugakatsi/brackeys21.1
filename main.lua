@@ -7,6 +7,7 @@ require 'RecipeManager'
 require 'utils'
 
 -- other local modules
+require 'guis'
 MENU = require 'menu'
 
 -- Separating axis theorem
@@ -342,11 +343,34 @@ Instructions.objects = {
   }
 }
 
+local titles = {
+  {
+    title = "This game is minimal",
+    x = 0,
+    y = love.graphics.getHeight() - 60
+  },
+  {
+    title = "Colorful toys are wonderful things",
+    x = 400,
+    y = love.graphics.getHeight() - 60
+  },
+  {
+    title = "Press play already",
+    x = 900,
+    y = love.graphics.getHeight() - 60
+  }
+}
+
 -- for reseting level table
-local root_color_table = {}
-local last_color_table = {}
+-- local root_color_table = {}
+-- local last_color_table = {}
 
 local function initAssets()
+  -- fonts
+  tv_font = love.graphics.newFont('fonts/OverpassMono-Regular.ttf', 20)
+  -- sounds
+
+  -- sprites
   gravity_box_sprite = love.graphics.newImage('assets/box.png')
   indicator_sprite = love.graphics.newImage('assets/indicator.png')
   background_sprite = love.graphics.newImage('assets/background.png')
@@ -446,7 +470,7 @@ function love.load()
   -- assets etc...
   initAssets()
   -- curr level
-  current_level = 4
+  current_level = 1
   root_color_table = copy(levels[current_level].static_objects)
   save_as_last_color_table(levels[current_level].static_objects)
   -- init player
@@ -463,6 +487,12 @@ function love.update(dt)
   Timer.update(dt)
   updateLevel(levels[current_level], dt)
   GravityBox.update(dt)
+
+  -- play state gui
+  if game_state == 'play' then
+    -- gui update
+    updateRunningText(titles, dt)
+  end
 
   if editor then
     onEditorUpdate(dt)
@@ -506,6 +536,9 @@ function love.draw()
       --
       GravityBox.draw()
       Indicator.draw()
+      drawPlayerLives()
+      drawPlayerTimer()
+      drawRunningText(titles)
     end)
   elseif game_state == 'menu' then
     effect(function()
@@ -802,12 +835,12 @@ Ball.update = function(dt)
           Ball.angle = o.angle
 
           -- angular velocity style ?
-          print(lume.angle(
-            normalized_gravity_vector[1],
-            normalized_gravity_vector[2],
-            mtv_axis[1],
-            mtv_axis[2]
-          ))
+          -- print(lume.angle(
+          --   normalized_gravity_vector[1],
+          --   normalized_gravity_vector[2],
+          --   mtv_axis[1],
+          --   mtv_axis[2]
+          -- ))
           local angle = lume.angle(
             normalized_gravity_vector[1],
             normalized_gravity_vector[2],
@@ -994,7 +1027,7 @@ Ball.handleColorCollision = function(index, object, dt)
         table.insert(Ball.color_stack, object.id)
         -- hecky way or shortcut
         -- Ball.nested_color_stack[object.id] = object
-        --table.insert(Ball.nested_color_stack, object)
+        -- table.insert(Ball.nested_color_stack, object)
       else
         local last_color_table = get_last_color_table()
         levels[current_level].static_objects = last_color_table
@@ -1029,7 +1062,8 @@ Ball.handlePortalCollision = function(index, object, dt)
       Ball.nested_color_stack = {}
       Ball.color = nil
       -- save current new level table WAS BUG :d
-      root_color_table = levels[current_level].static_objects
+      root_color_table = copy(levels[current_level].static_objects)
+      print_r(root_color_table)
       save_as_last_color_table(levels[current_level].static_objects)
       -- update gui
       Indicator.x = (current_level - 1) * 150 + 32
@@ -1047,12 +1081,14 @@ function get_new_impulsive_enemy(x, y)
 end
 
 function draw_impulsive_enemy(imp_enemy)
+  love.graphics.setColor(convertColorRange(240, 240, 236))
   love.graphics.circle(
     'fill',
     imp_enemy.x,
     imp_enemy.y,
     EnemySkeleton.currentRadius
   )
+  love.graphics.setColor(255, 255, 255, 255)
 end
 
 function update_impulsive_enemy(imp_enemy, dt)
@@ -1096,7 +1132,9 @@ function draw_linear_enemy(lin_enemy)
   love.graphics.translate(-lin_enemy.x - lin_enemy.width/2, -lin_enemy.y - lin_enemy.height/2)
 
   -- draw polygon
+  love.graphics.setColor(convertColorRange(240, 240, 236))
   love.graphics.polygon('fill', getPolyForRect(lin_enemy))
+  love.graphics.setColor(255, 255, 255, 255)
 
   love.graphics.pop()
 
