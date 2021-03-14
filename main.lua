@@ -305,6 +305,9 @@ GravityBox.prev_y_gravity = 0
 GravityBox.x_gravity = 0
 GravityBox.y_gravity = 0
 GravityBox.objects = {}
+-- binded States for other Enemies
+GravityBox.impulsive_enemy_state = 'growing' -- growing, shrinking
+GravityBox.swing_enemy_state = 'swinging'
 
 local Ball = {}
 Ball.static = false
@@ -392,21 +395,6 @@ local function initTweensAndTimers()
       Timer.tween(2.45, {
         [EnemySkeleton] = {
           currentRadius = EnemySkeleton.startingRadius
-        }
-      })
-    end)
-  end)
-
-  -- linear enemy
-  Timer.every(5, function()
-    Timer.tween(2.45, {
-      [linearEnemySkeleton] = {
-        y = linearEnemySkeleton.endingY,
-      }
-    }):finish(function()
-      Timer.tween(2.45, {
-        [linearEnemySkeleton] = {
-          y = linearEnemySkeleton.startingY,
         }
       })
     end)
@@ -716,15 +704,59 @@ Ball.update = function(dt)
   for k, o in pairs(levels[current_level].static_objects) do
     if o.type == 'impulsive' then
       local is_c_colliding = circleVsBox(
-        o.x + s_margin_x,
-        o.y + s_margin_y,
-        o.currentRadius,
+        o.x + 0,
+        o.y + 0,
+        EnemySkeleton.currentRadius,
         Ball.x + s_margin_x,
         Ball.y + s_margin_y,
         Ball.width/2,
         Ball.height/2
       )
       if is_c_colliding then
+        Ball.current_color = nil
+        Ball.color_stack = {}
+        levels[current_level].static_objects = get_last_color_table()
+      end
+    elseif o.type == 'swing' then
+      local swing_sat_body1 = getSatBodyforRect({
+        x = o.x,
+        y = o.y,
+        width = o.width,
+        height = o.height,
+        angle = SwingEnemySkeleton.angle
+      })
+      local swing_sat_body2 = getSatBodyforRect({
+        x = o.x,
+        y = o.y,
+        width = o.height,
+        height = o.width,
+        angle = SwingEnemySkeleton.angle
+      })
+      local ball_sat_body = getSatBodyforRect({
+        x = Ball.x + s_margin_x,
+        y = Ball.y + s_margin_y,
+        angle = 0,
+        width = Ball.width,
+        height = Ball.height,
+      })
+      -- polies
+      local sat_ball = SAT.new_poly(
+        ball_sat_body.position,
+        math.rect_vertices(ball_sat_body.position, ball_sat_body.size, ball_sat_body.rot)
+      )
+      local sat_swing1 = SAT.new_poly(
+        swing_sat_body1.position,
+        math.rect_vertices(swing_sat_body1.position, swing_sat_body1.size, swing_sat_body1.rot)
+      )
+      local sat_swing2 = SAT.new_poly(
+        swing_sat_body2.position,
+        math.rect_vertices(swing_sat_body2.position, swing_sat_body2.size, swing_sat_body2.rot)
+      )
+      -- checking collisions 2 swing vs 1 ball
+      local collide1, mtv_axis1, mtv1 = SAT.is_colliding(sat_ball, sat_swing1, false)
+      local collide2, mtv_axis2, mtv2 = SAT.is_colliding(sat_ball, sat_swing2, false)
+      -- collision response
+      if collide1 or collide2 then
         Ball.current_color = nil
         Ball.color_stack = {}
         levels[current_level].static_objects = root_color_table
@@ -794,7 +826,7 @@ Ball.update = function(dt)
           -- remove color or whatever
           Ball.current_color = nil
           Ball.color_stack = {}
-          levels[current_level].static_objects = get_last_color_table()
+          levels[current_level].static_objects = root_color_table
         end
       end
     end
@@ -997,6 +1029,7 @@ Ball.handlePortalCollision = function(index, object, dt)
       Ball.nested_color_stack = {}
       Ball.color = nil
       -- save current new level table WAS BUG :d
+      root_color_table = levels[current_level].static_objects
       save_as_last_color_table(levels[current_level].static_objects)
       -- update gui
       Indicator.x = (current_level - 1) * 150 + 32
@@ -1079,26 +1112,30 @@ end
 
 function draw_swing_enemy(swg_enemy)
   love.graphics.push()
-
-  love.graphics.translate(swg_enemy.x, swg_enemy.y)
-  love.graphics.rotate(swg_enemy.angle)
-  love.graphics.translate(-swg_enemy.x - swg_enemy.width/2, -swg_enemy.y - swg_enemy.height/2)
-
-  love.graphics.rectangle(
+  --
+  love.graphics.setColor(convertColorRange(240, 240, 236))
+  love.graphics.polygon(
     'fill',
-    swg_enemy.x,
-    swg_enemy.y,
-    swg_enemy.width,
-    swg_enemy.height
+    getPolyForRect({
+      x = swg_enemy.x,
+      y = swg_enemy.y,
+      height = swg_enemy.height,
+      width = swg_enemy.width,
+      angle = SwingEnemySkeleton.angle,
+    })
   )
-  love.graphics.rectangle(
+  love.graphics.polygon(
     'fill',
-    swg_enemy.x + swg_enemy.width/2.4,
-    swg_enemy.y - swg_enemy.width/2.4,
-    swg_enemy.height,
-    swg_enemy.width
+    getPolyForRect({
+      x = swg_enemy.x,
+      y = swg_enemy.y,
+      height = swg_enemy.width,
+      width = swg_enemy.height,
+      angle = SwingEnemySkeleton.angle,
+    })
   )
-
+  love.graphics.setColor(255, 255, 255, 255)
+  --
   love.graphics.pop()
 end
 
