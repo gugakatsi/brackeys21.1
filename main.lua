@@ -404,7 +404,7 @@ local function initShaders()
      extern number random_alpha_number;
 
      vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords) {
-       vec4 pixel = Texel(texture, texture_coords );
+       vec4 pixel = Texel(texture, texture_coords);
        if (turn_on_timer < 7) {
          pixel.a =  random_alpha_number;
        }
@@ -474,6 +474,7 @@ local function initTweensAndTimers()
       end
 
       if t_s > 59 then
+        t_s = 0
         t_m = t_m + 1
       end
     end
@@ -512,7 +513,7 @@ function love.load()
   crt_turn_on_sound:play()
   -- curr level
   current_level = 1
-  root_color_table = copy(levels[current_level].static_objects)
+  root_color_table = table.load('test-levels.lua')[current_level].static_objects
   save_as_last_color_table(levels[current_level].static_objects)
   -- init player
   -- table.insert(GravityBox.objects, get_new_impulsive_enemy(445, 175))
@@ -573,7 +574,6 @@ function love.draw()
           'Delta Y' .. Ball.y - gravity_point_y,
         }, '\n'), 16, 16)
       end
-
       --
       GravityBox.draw()
       Indicator.draw()
@@ -789,7 +789,7 @@ Ball.update = function(dt)
       if is_c_colliding then
         Ball.current_color = nil
         Ball.color_stack = {}
-        levels[current_level].static_objects = get_last_color_table()
+        levels[current_level].static_objects = table.load('test-levels.lua')[current_level].static_objects
       end
     elseif o.type == 'swing' then
       local swing_sat_body1 = getSatBodyforRect({
@@ -833,7 +833,7 @@ Ball.update = function(dt)
       if collide1 or collide2 then
         Ball.current_color = nil
         Ball.color_stack = {}
-        levels[current_level].static_objects = root_color_table
+        levels[current_level].static_objects = table.load('test-levels.lua')[current_level].static_objects
       end
     elseif o.type == 'barricade' or o.type == 'linear' then
       local ball_sat_body = getSatBodyforRect({
@@ -900,7 +900,7 @@ Ball.update = function(dt)
           -- remove color or whatever
           Ball.current_color = nil
           Ball.color_stack = {}
-          levels[current_level].static_objects = root_color_table
+          levels[current_level].static_objects = table.load('test-levels.lua')[current_level].static_objects
         end
       end
     end
@@ -1114,7 +1114,7 @@ Ball.handlePortalCollision = function(index, object, dt)
       Ball.nested_color_stack = {}
       Ball.color = nil
       -- save current new level table WAS BUG :d
-      root_color_table = copy(levels[current_level].static_objects)
+      root_color_table = table.load('test-levels.lua')[current_level].static_objects
       print_r(root_color_table)
       save_as_last_color_table(levels[current_level].static_objects)
       -- update gui
