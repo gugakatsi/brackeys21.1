@@ -465,17 +465,19 @@ local function initTweensAndTimers()
 
   -- Timer
   Timer.every(0.001, function()
-    if lives > 0 then
-      t_ms = t_ms + 1
+    if game_state == 'play' then
+      if lives > 0 then
+        t_ms = t_ms + 1
 
-      if math.floor(t_ms) >= 1000 then
-        t_ms = 0
-        t_s = t_s + 1
-      end
+        if math.floor(t_ms) >= 1000 then
+          t_ms = 0
+          t_s = t_s + 1
+        end
 
-      if t_s > 59 then
-        t_s = 0
-        t_m = t_m + 1
+        if t_s > 59 then
+          t_s = 0
+          t_m = t_m + 1
+        end
       end
     end
   end)
@@ -787,6 +789,9 @@ Ball.update = function(dt)
         Ball.height/2
       )
       if is_c_colliding then
+        --
+        lives = lives - 1
+        --
         Ball.current_color = nil
         Ball.color_stack = {}
         levels[current_level].static_objects = table.load('test-levels.lua')[current_level].static_objects
@@ -831,6 +836,9 @@ Ball.update = function(dt)
       local collide2, mtv_axis2, mtv2 = SAT.is_colliding(sat_ball, sat_swing2, false)
       -- collision response
       if collide1 or collide2 then
+        --
+        lives = lives - 1
+        --
         Ball.current_color = nil
         Ball.color_stack = {}
         levels[current_level].static_objects = table.load('test-levels.lua')[current_level].static_objects
@@ -898,6 +906,8 @@ Ball.update = function(dt)
           --
         elseif o.type == 'linear' then
           -- remove color or whatever
+          lives = lives - 1
+          --
           Ball.current_color = nil
           Ball.color_stack = {}
           levels[current_level].static_objects = table.load('test-levels.lua')[current_level].static_objects
