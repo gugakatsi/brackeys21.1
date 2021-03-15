@@ -55,21 +55,31 @@ MENU.running_text_titles = {
 }
 MENU.running_text_index = 1
 
+MENU.timer = 0
+
 
 function MENU.load(onPlay, onQuit, onSettings, onEditor)
   MENU.menu_buttons[1].onPress = onPlay
   MENU.menu_buttons[2].onPress = onSettings
   MENU.menu_buttons[3].onPress = onEditor
   MENU.menu_buttons[4].onPress = onQuit
+
+  Timer.tween(6, {
+    [MENU] = { timer = 7 }
+  })
 end
 
 function MENU.update(dt)
+  turn_on_effect:send('turn_on_timer', MENU.timer)
+  turn_on_effect:send('random_alpha_number', math.random(0, 1))
+
   for index, title_object in pairs(MENU.running_text_titles) do
     title_object.x = (title_object.x + 30 * dt) % (love.graphics.getWidth() + 400)
   end
 end
 
 function MENU.draw()
+  love.graphics.setShader(turn_on_effect)
   -- background
   love.graphics.draw(
     MENU.background_sprite,
@@ -119,6 +129,8 @@ function MENU.draw()
       title_object.y
     )
   end
+  -- bye shader
+  love.graphics.setShader()
 end
 
 -- event bindings
@@ -128,10 +140,12 @@ end
 
 function MENU.onKeyboardPress(key)
   if key == 'right' or key == 'd' then
+    crt_button_sound:play()
     MENU.menu_buttons[MENU.current_button + 1].active = false
     MENU.current_button = (MENU.current_button + 1) % 4
     MENU.menu_buttons[MENU.current_button + 1].active = true
   elseif key == 'left' or key == 'a' then
+    crt_button_sound:play()
     MENU.menu_buttons[MENU.current_button + 1].active = false
     MENU.current_button = (MENU.current_button - 1) % 4
     MENU.menu_buttons[MENU.current_button + 1].active = true
@@ -143,6 +157,7 @@ function MENU.onKeyboardPress(key)
 
   -- handle press
   if key == 'enter' or key == 'space' then
+    powerup_sound:play()
     MENU.menu_buttons[MENU.current_button + 1].onPress()
   end
 end

@@ -1,6 +1,6 @@
-local lume = require 'lume/lume'
-local Timer = require 'knife.timer'
-local moonshine = require 'moonshine'
+lume = require 'lume/lume'
+Timer = require 'knife.timer'
+moonshine = require 'moonshine'
 
 require 'LevelManager'
 require 'RecipeManager'
@@ -375,7 +375,11 @@ local function initAssets()
   -- fonts
   tv_font = love.graphics.newFont('fonts/OverpassMono-Regular.ttf', 20)
   -- sounds
-
+  crt_turn_on_sound = love.audio.newSource('sounds/crt_turn_on_long.wav', 'static')
+  crt_button_sound = love.audio.newSource('sounds/crt_button_sound.wav', 'static')
+  hurt_sound = love.audio.newSource('sounds/hurt-1.wav', 'static')
+  pickup_sound = love.audio.newSource('sounds/pickup.wav', 'static')
+  powerup_sound = love.audio.newSource('sounds/powerup-1.wav', 'static')
   -- sprites
   gravity_box_sprite = love.graphics.newImage('assets/box.png')
   indicator_sprite = love.graphics.newImage('assets/indicator.png')
@@ -391,6 +395,19 @@ local function initShaders()
      vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords) {
        vec4 pixel = Texel(texture, texture_coords );
        pixel.a = (100 - curr_radius + 70)/255;
+       return pixel * color;
+     }
+  ]]
+
+  turn_on_effect = love.graphics.newShader[[
+     extern number turn_on_timer;
+     extern number random_alpha_number;
+
+     vec4 effect(vec4 color, Image texture, vec2 texture_coords, vec2 screen_coords) {
+       vec4 pixel = Texel(texture, texture_coords );
+       if (turn_on_timer < 7) {
+         pixel.a =  random_alpha_number;
+       }
        return pixel * color;
      }
   ]]
@@ -491,6 +508,8 @@ function love.load()
   initShaders()
   -- assets etc...
   initAssets()
+  -- play intro Sound
+  crt_turn_on_sound:play()
   -- curr level
   current_level = 1
   root_color_table = copy(levels[current_level].static_objects)
@@ -1043,6 +1062,9 @@ Ball.handleColorCollision = function(index, object, dt)
       local current_color_index = lume.find(recipes[current_level], Ball.current_color)
       local collided_color_index = lume.find(recipes[current_level], object.id)
       if checkIfIsCorrectColor(object.id) then
+        -- play sound
+        pickup_sound:play()
+        --
         save_as_last_color_table(levels[current_level].static_objects)
         table.remove(levels[current_level].static_objects, index)
         Ball.current_color = object.id
@@ -1051,6 +1073,9 @@ Ball.handleColorCollision = function(index, object, dt)
         -- Ball.nested_color_stack[object.id] = object
         -- table.insert(Ball.nested_color_stack, object)
       else
+        -- play sound
+        hurt_sound:play()
+        --
         local last_color_table = get_last_color_table()
         levels[current_level].static_objects = last_color_table
         Ball.current_color = Ball.color_stack[#Ball.color_stack - 1] -- maybe throws error
@@ -1059,6 +1084,9 @@ Ball.handleColorCollision = function(index, object, dt)
         save_as_last_color_table(levels[current_level].static_objects)
       end
     else
+      -- play sound
+      -- pickup_sound:play()
+      --
       save_as_last_color_table(levels[current_level].static_objects)
       Ball.current_color = object.id
       table.insert(Ball.color_stack, object.id)
@@ -1079,6 +1107,8 @@ Ball.handlePortalCollision = function(index, object, dt)
     local s1, s2 = table.concat(Ball.color_stack, ''), table.concat(recipe)
     if s1 == s2 then
       -- game_state = 'won'
+      powerup_sound:play()
+      --
       current_level = current_level + 1
       Ball.color_stack = {}
       Ball.nested_color_stack = {}
