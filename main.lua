@@ -9,12 +9,13 @@ require 'utils'
 -- other local modules
 require 'guis'
 MENU = require 'menu'
+GAME_OVER_MENU = require 'game-over-menu'
+GAME_WON_MENU = require 'game-won-menu'
 
 -- Separating axis theorem
 require 'SAT-utils'
 SAT = require 'SAT'
 vector = require 'vector'
-
 
 -- editor and debugging
 local debug = false
@@ -283,7 +284,7 @@ local function onEditorObjectDismiss()
 end
 
 -- game
-local game_state = 'menu' -- play, menu, splash, game-over, game-won aka next chapter
+local game_state = 'game-won' -- play, menu, splash, game-over, game-won aka next chapter
 
 local gravity_point_x = love.graphics.getWidth()/2
 local gravity_point_y = love.graphics.getHeight() - 50
@@ -362,10 +363,10 @@ local titles = {
 }
 
 -- timer and lives
-local t_ms = 0
-local t_s = 0
-local t_m = 0
-local lives = 9
+t_ms = 0
+t_s = 0
+t_m = 0
+lives = 9
 
 -- for reseting level table
 local root_color_table = {}
@@ -373,6 +374,7 @@ local last_color_table = {}
 
 local function initAssets()
   -- fonts
+  default_font = love.graphics.getFont()
   tv_font = love.graphics.newFont('fonts/OverpassMono-Regular.ttf', 20)
   -- sounds
   crt_turn_on_sound = love.audio.newSource('sounds/crt_turn_on_long.wav', 'static')
@@ -465,7 +467,7 @@ local function initTweensAndTimers()
 
   -- Timer
   Timer.every(0.001, function()
-    if game_state == 'play' then
+    if game_state == 'play'and lives > 0 then
       if lives > 0 then
         t_ms = t_ms + 1
 
@@ -507,6 +509,8 @@ function love.load()
   math.randomseed(os.time())
   -- init other screens and modals
   MENU.load(onPlayPress, onQuitPress, onSettingsPress, onEditorPress)
+  GAME_OVER_MENU:load()
+  GAME_WON_MENU:load()
   -- init shaders
   initShaders()
   -- assets etc...
@@ -536,6 +540,9 @@ function love.update(dt)
   if game_state == 'play' then
     -- gui update
     updateRunningText(titles, dt)
+    if lives <= 0 then
+      game_state = 'game-over'
+    end
   end
 
   if editor then
@@ -544,6 +551,10 @@ function love.update(dt)
 
   if game_state == 'menu' then
     MENU.update(dt)
+  elseif game_state == 'game-over' then
+    GAME_OVER_MENU.update(dt)
+  elseif game_state == 'game-won' then
+    GAME_WON_MENU.update(dt)
   end
 end
 
@@ -587,6 +598,14 @@ function love.draw()
     effect(function()
       MENU.draw()
     end)
+  elseif game_state == 'game-over' then
+    effect(function()
+      GAME_OVER_MENU.draw()
+    end)
+  elseif game_state == 'game-won' then
+    effect(function()
+      GAME_WON_MENU:draw()
+    end)
   end
 
   -- editor
@@ -616,6 +635,8 @@ function love.keypressed(key, scancode, isrepeat)
 
   if game_state == 'menu' then
     MENU.onKeyboardPress(key)
+  elseif game_state == 'game-over' then
+    GAME_OVER_MENU.onKeyboardPress(key)
   end
 end
 

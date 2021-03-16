@@ -41,8 +41,9 @@ function updateRunningText(titles, dt)
   end
 end
 
-function drawRunningText(titles)
+function drawRunningText(titles, error)
   love.graphics.setColor(convertColorRange(0, 255, 0))
+  if error then love.graphics.setColor(1, 0, 0) end
   for index, title_object in pairs(titles) do
     love.graphics.print(
       title_object.title,
