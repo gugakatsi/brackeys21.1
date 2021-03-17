@@ -652,6 +652,8 @@ function love.keypressed(key, scancode, isrepeat)
     MENU.onKeyboardPress(key)
   elseif game_state == 'game-over' then
     GAME_OVER_MENU.onKeyboardPress(key)
+  elseif game_state == 'custom-levels' then
+    CUSTOM_LEVELS_MENU.onKeyboardPress(key)
   end
 end
 

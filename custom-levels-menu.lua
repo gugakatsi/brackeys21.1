@@ -27,6 +27,8 @@ CUSTOM_LEVELS_MENU.hint_buttons = {
 }
 
 CUSTOM_LEVELS_MENU.selector = {}
+CUSTOM_LEVELS_MENU.selector.index = 5
+
 CUSTOM_LEVELS_MENU.scroll_indicator = {}
 
 -- settings
@@ -46,6 +48,8 @@ function CUSTOM_LEVELS_MENU.draw()
     0,
     0
   )
+  -- curr level indicator
+  CUSTOM_LEVELS_MENU.drawIndicator(CUSTOM_LEVELS_MENU.selector)
   -- hint buttons
   CUSTOM_LEVELS_MENU.drawHintButtons(CUSTOM_LEVELS_MENU.hint_buttons)
   -- levels
@@ -81,14 +85,19 @@ function CUSTOM_LEVELS_MENU.draw()
 end
 
 function CUSTOM_LEVELS_MENU.onKeyboardPress(key)
-  --
+  -- scrolling
   if key == 'up' then
 
   elseif key == 'down' then
 
   end
-
-  --
+  -- choosing level
+  if key == 'left' and CUSTOM_LEVELS_MENU.selector.index > 0 then
+    CUSTOM_LEVELS_MENU.selector.index = CUSTOM_LEVELS_MENU.selector.index - 1
+  elseif key == 'right' then
+    CUSTOM_LEVELS_MENU.selector.index = (CUSTOM_LEVELS_MENU.selector.index + 1) % #levels
+  end
+  -- editing level , go back ...
   if key == 'esc' then
 
   elseif key == 'delete' then
@@ -99,6 +108,27 @@ function CUSTOM_LEVELS_MENU.onKeyboardPress(key)
 end
 
 -- private funcs
+CUSTOM_LEVELS_MENU.drawIndicator = function(indicator)
+  local x, y = 0, 0
+  local alt_index = indicator.index
+  local row = math.floor(indicator.index/4)
+  if row >= 1 then alt_index = alt_index - (row*4) end
+  --
+  x = 100 + (alt_index - 1) * 156
+  y = 66 + row * 169
+  --
+  love.graphics.setColor(convertColorRange(255, 255, 0))
+  love.graphics.draw(
+    indicator_sprite,
+    x,
+    y,
+    0,
+    0.15,
+    0.35
+  )
+  love.graphics.setColor(255, 255, 255, 255)
+end
+
 CUSTOM_LEVELS_MENU.drawHintButtons = function(hint_buttons)
   for index, button in pairs(hint_buttons) do
     -- rect
@@ -223,9 +253,9 @@ function draw_barricade_enemy_scaled(barricade, scale_settings)
   love.graphics.setColor(0, 0, 0, .9)
 
   love.graphics.polygon('fill', getPolyForRect({
-    x = (barricade.x - 335)/2 + (scale_settings.x - 125/2),
-    y = (barricade.y - 185)/2 + (scale_settings.y - 125/2),
-    width = barricade.width  * CUSTOM_LEVELS_MENU.mapScaleFactor,
+    x = (barricade.x - 335 + 10)/2 + (scale_settings.x - 125/2),
+    y = (barricade.y - 185 + 10)/2 + (scale_settings.y - 125/2),
+    width = barricade.width * CUSTOM_LEVELS_MENU.mapScaleFactor,
     height = barricade.height * CUSTOM_LEVELS_MENU.mapScaleFactor,
     angle = barricade.angle
   }))
@@ -240,8 +270,8 @@ function drawPortalObjectScaled(object, scale_settings)
   love.graphics.setColor(convertColorRange(r, g, b, a))
 
   love.graphics.polygon('fill', getPolyForRect({
-    x = (object.x - 335)/2 + (scale_settings.x - 125/2),
-    y = (object.y - 185)/2 + (scale_settings.y - 125/2),
+    x = (object.x - 335 + 10)/2 + (scale_settings.x - 125/2),
+    y = (object.y - 185 + 10)/2 + (scale_settings.y - 125/2),
     width = object.width * CUSTOM_LEVELS_MENU.mapScaleFactor,
     height = object.height * CUSTOM_LEVELS_MENU.mapScaleFactor,
     angle = object.angle
@@ -255,8 +285,8 @@ function drawColorObjectScaled(object, scale_settings)
   love.graphics.setColor(convertColorRange(r, g, b, a))
 
   love.graphics.polygon('fill', getPolyForRect({
-    x = (object.x - 335)/2 + (scale_settings.x - 125/2),
-    y = (object.y - 185)/2 + (scale_settings.y - 125/2),
+    x = (object.x - 335 + 10)/2 + (scale_settings.x - 125/2),
+    y = (object.y - 185 + 10)/2 + (scale_settings.y - 125/2),
     width = object.width * CUSTOM_LEVELS_MENU.mapScaleFactor,
     height = object.height * CUSTOM_LEVELS_MENU.mapScaleFactor,
     angle = object.angle
