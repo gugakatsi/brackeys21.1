@@ -11,6 +11,8 @@ require 'guis'
 MENU = require 'menu'
 GAME_OVER_MENU = require 'game-over-menu'
 GAME_WON_MENU = require 'game-won-menu'
+HIGH_SCORES_MENU = require 'high-scores-menu'
+CUSTOM_LEVELS_MENU = require 'custom-levels-menu'
 
 -- Separating axis theorem
 require 'SAT-utils'
@@ -284,7 +286,7 @@ local function onEditorObjectDismiss()
 end
 
 -- game
-local game_state = 'game-won' -- play, menu, splash, game-over, game-won aka next chapter
+local game_state = 'custom-levels' -- play, menu, splash, game-over, game-won aka next chapter
 
 local gravity_point_x = love.graphics.getWidth()/2
 local gravity_point_y = love.graphics.getHeight() - 50
@@ -509,8 +511,9 @@ function love.load()
   math.randomseed(os.time())
   -- init other screens and modals
   MENU.load(onPlayPress, onQuitPress, onSettingsPress, onEditorPress)
-  GAME_OVER_MENU:load()
-  GAME_WON_MENU:load()
+  GAME_OVER_MENU.load()
+  GAME_WON_MENU.load()
+  HIGH_SCORES_MENU.load()
   -- init shaders
   initShaders()
   -- assets etc...
@@ -555,6 +558,10 @@ function love.update(dt)
     GAME_OVER_MENU.update(dt)
   elseif game_state == 'game-won' then
     GAME_WON_MENU.update(dt)
+  elseif game_state == 'high-scores' then
+    HIGH_SCORES_MENU.update(dt)
+  elseif game_state == 'custom-levels' then
+    CUSTOM_LEVELS_MENU.update(dt)
   end
 end
 
@@ -604,7 +611,15 @@ function love.draw()
     end)
   elseif game_state == 'game-won' then
     effect(function()
-      GAME_WON_MENU:draw()
+      GAME_WON_MENU.draw()
+    end)
+  elseif game_state == 'high-scores' then
+    effect(function()
+      HIGH_SCORES_MENU.draw()
+    end)
+  elseif game_state == 'custom-levels' then
+    effect(function()
+      CUSTOM_LEVELS_MENU.draw()
     end)
   end
 
