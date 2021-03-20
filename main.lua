@@ -286,7 +286,7 @@ local function onEditorObjectDismiss()
 end
 
 -- game
-local game_state = 'custom-levels' -- play, menu, splash, game-over, game-won aka next chapter
+local game_state = 'menu' -- play, menu, splash, game-over, game-won, custom-levels, high-scores
 
 local gravity_point_x = love.graphics.getWidth()/2
 local gravity_point_y = love.graphics.getHeight() - 50
@@ -489,19 +489,28 @@ end
 
 function onPlayPress()
   game_state = 'play'
+  current_level = 1
+  -- static objects ? TODO
   print('plei')
 end
 
 function onSettingsPress()
-  print('settings')
+  print('high scores in this case')
+  game_state = 'high-scores'
 end
 
 function onEditorPress()
   print('editor')
+  game_state = 'custom-levels'
 end
 
 function onQuitPress()
   love.event.quit()
+end
+
+function onBackButtonPress()
+  print('back to main menu')
+  game_state = 'menu'
 end
 
 function love.load()
@@ -815,7 +824,7 @@ Ball.update = function(dt)
   end
 
   -- temporarily enemy hack
-  for k, o in pairs(levels[current_level].static_objects) do
+  for k, o in pairs(root_color_table) do
     if o.type == 'impulsive' then
       local is_c_colliding = circleVsBox(
         o.x + 0,
@@ -828,7 +837,10 @@ Ball.update = function(dt)
       )
       if is_c_colliding then
         --
-        lives = lives - 1
+        if Ball.current_color ~= nil then
+          Ball.current_color = nil
+          lives = lives - 1
+        end
         --
         Ball.current_color = nil
         Ball.color_stack = {}
@@ -875,7 +887,10 @@ Ball.update = function(dt)
       -- collision response
       if collide1 or collide2 then
         --
-        lives = lives - 1
+        if Ball.current_color ~= nil then
+          Ball.current_color = nil
+          lives = lives - 1
+        end
         --
         Ball.current_color = nil
         Ball.color_stack = {}
@@ -944,7 +959,10 @@ Ball.update = function(dt)
           --
         elseif o.type == 'linear' then
           -- remove color or whatever
-          lives = lives - 1
+          if Ball.current_color ~= nil then
+            Ball.current_color = nil
+            lives = lives - 1
+          end
           --
           Ball.current_color = nil
           Ball.color_stack = {}
@@ -1227,9 +1245,9 @@ end
 function draw_linear_enemy(lin_enemy)
   love.graphics.push()
 
-  love.graphics.translate(lin_enemy.x, lin_enemy.y)
-  love.graphics.rotate(math.abs(lin_enemy.angle))
-  love.graphics.translate(-lin_enemy.x - lin_enemy.width/2, -lin_enemy.y - lin_enemy.height/2)
+  -- love.graphics.translate(lin_enemy.x, lin_enemy.y)
+  -- love.graphics.rotate(math.abs(lin_enemy.angle))
+  -- love.graphics.translate(-lin_enemy.x - lin_enemy.width/2, -lin_enemy.y - lin_enemy.height/2)
 
   -- draw polygon
   love.graphics.setColor(convertColorRange(240, 240, 236))
@@ -1333,46 +1351,54 @@ function drawLevel(level)
   for k, v in pairs(level) do
     if #v > 0 then
       for index, object in pairs(v) do
-
         if object.item_name == 'portal' then
           drawPortalObject(object)
         elseif object.item_name == 'color' then
           drawColorObject(object)
         end
-
-        if object.type == 'impulsive' then
-          love.graphics.setShader(impulsive_effect)
-          draw_impulsive_enemy(object)
-          love.graphics.setShader()
-        elseif object.type == 'linear' then
-          love.graphics.setShader(impulsive_effect)
-          draw_linear_enemy(object)
-          love.graphics.setShader()
-        elseif object.type == 'swing' then
-          -- love.graphics.setShader(impulsive_effect)
-          draw_swing_enemy(object)
-          -- love.graphics.setShader()
-        elseif object.type == 'barricade' then
-          draw_barricade_enemy(object)
-        end
-
       end
+    end
+  end
+
+  -- static objects because of color objects reseting
+  for k1, object in pairs(root_color_table) do
+    if object.type == 'impulsive' then
+      love.graphics.setShader(impulsive_effect)
+      draw_impulsive_enemy(object)
+      love.graphics.setShader()
+    elseif object.type == 'linear' then
+      love.graphics.setShader(impulsive_effect)
+      draw_linear_enemy(object)
+      love.graphics.setShader()
+    elseif object.type == 'swing' then
+      draw_swing_enemy(object)
+    elseif object.type == 'barricade' then
+      draw_barricade_enemy(object)
     end
   end
 end
 
 function updateLevel(level, dt)
-  for k, v in pairs(level) do
-    if #v > 0 then
-      for index, object in pairs(v) do
-        if object.type == 'linear' then
-          update_linear_enemy(object, dt)
-        elseif object.type == 'swing' then
-          update_swing_enemy(object, dt)
-        elseif object.type == 'impulsive' then
-          update_impulsive_enemy(object, dt)
-        end
-      end
+  -- for k, v in pairs(level) do
+  --   if #v > 0 then
+  --     for index, object in pairs(v) do
+  --       if object.type == 'linear' then
+  --         update_linear_enemy(object, dt)
+  --       elseif object.type == 'swing' then
+  --         update_swing_enemy(object, dt)
+  --       elseif object.type == 'impulsive' then
+  --         update_impulsive_enemy(object, dt)
+  --       end
+  --     end
+  --   end
+  -- end
+  for k, object in pairs(root_color_table) do
+    if object.type == 'linear' then
+      update_linear_enemy(object, dt)
+    elseif object.type == 'swing' then
+      update_swing_enemy(object, dt)
+    elseif object.type == 'impulsive' then
+      update_impulsive_enemy(object, dt)
     end
   end
 end
