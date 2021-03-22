@@ -272,7 +272,7 @@ return {
    ["speed_y"]=0,
    ["speed_x"]=0,
    ["type"]="linear",
-   ["speed"]=30,
+   ["speed"]=20,
    ["height"]=100,
    ["x"]=455,
 },

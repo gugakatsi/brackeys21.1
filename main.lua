@@ -314,8 +314,10 @@ GravityBox.impulsive_enemy_state = 'growing' -- growing, shrinking
 GravityBox.swing_enemy_state = 'swinging'
 
 local Ball = {}
-Ball.static = false
+Ball.is_colliding_with_enemy = false
+Ball.is_colliding_with_color = false
 Ball.sticking = 0
+Ball.static = false
 Ball.x = 350
 Ball.y = 16
 Ball.angle = 0
@@ -836,15 +838,22 @@ Ball.update = function(dt)
         Ball.height/2
       )
       if is_c_colliding then
+        Ball.is_colliding_with_enemy = true
         --
         if Ball.current_color ~= nil then
+          print('Before impulsive ' .. Ball.current_color)
           Ball.current_color = nil
-          lives = lives - 1
+          if Ball.is_colliding_with_color == false then
+            lives = lives - 1
+          end
         end
         --
         Ball.current_color = nil
         Ball.color_stack = {}
         levels[current_level].static_objects = table.load('test-levels.lua')[current_level].static_objects
+      else
+        --
+        Ball.is_colliding_with_enemy = false
       end
     elseif o.type == 'swing' then
       local swing_sat_body1 = getSatBodyforRect({
@@ -887,14 +896,38 @@ Ball.update = function(dt)
       -- collision response
       if collide1 or collide2 then
         --
+        Ball.is_colliding_with_enemy = true
+        --
         if Ball.current_color ~= nil then
+          print('Before Swing ' .. Ball.current_color)
+          print('Is Enemy colliding ' .. tostring(Ball.is_colliding_with_enemy))
           Ball.current_color = nil
-          lives = lives - 1
+          if Ball.is_colliding_with_color == false then
+            lives = lives - 1
+          end
         end
+        -- push Ball back
+        -- local axis
+        -- if collide1 then axis = mtv_axis1 end
+        -- if collide2 then axis = mtv_axis2 end
+        --
+        -- local normalized_gravity_vector = vector.normalize({GravityBox.x_gravity, GravityBox.y_gravity})
+        -- local angle = lume.angle(
+        --   normalized_gravity_vector[1],
+        --   normalized_gravity_vector[2],
+        --   axis[1],
+        --   axis[2]
+        -- )
+        --
+        -- Ball.x = Ball.x - math.cos(angle) * 30
+        -- Ball.y = Ball.y - math.cos(angle) * 30
         --
         Ball.current_color = nil
         Ball.color_stack = {}
         levels[current_level].static_objects = table.load('test-levels.lua')[current_level].static_objects
+      elseif not collide1 and not collide2 then
+        --
+        Ball.is_colliding_with_enemy = false
       end
     elseif o.type == 'barricade' or o.type == 'linear' then
       local ball_sat_body = getSatBodyforRect({
@@ -917,6 +950,7 @@ Ball.update = function(dt)
 
       local collide, mtv_axis, mtv = SAT.is_colliding(sat_1, sat_2, false)
       if collide then
+        --
         if o.type == 'barricade' then
           -- testing rotated object
           -- print('COLLIDE')
@@ -958,16 +992,25 @@ Ball.update = function(dt)
 
           --
         elseif o.type == 'linear' then
+          -- Not with barricado
+          Ball.is_colliding_with_enemy = true
           -- remove color or whatever
           if Ball.current_color ~= nil then
+            print('Before ' .. Ball.current_color)
             Ball.current_color = nil
-            lives = lives - 1
+            if Ball.is_colliding_with_color == false then
+              lives = lives - 1
+            end
+            -- print('After ' .. Ball.current_color)
           end
           --
           Ball.current_color = nil
           Ball.color_stack = {}
           levels[current_level].static_objects = table.load('test-levels.lua')[current_level].static_objects
         end
+      else
+        -- mgoni
+        Ball.is_colliding_with_enemy = false
       end
     end
   end
@@ -1115,12 +1158,30 @@ Ball.draw = function(x, y)
 end
 
 Ball.handleColorCollision = function(index, object, dt)
-  if checkCollision({
-    x = Ball.x + s_margin_x,
-    y = Ball.y + s_margin_y,
-    width = Ball.width,
-    height = Ball.height
-  }, object) then
+  --
+  local ball_sat_body = getSatBodyforRect({
+     x = Ball.x + s_margin_x,
+     y = Ball.y + s_margin_y,
+     angle = 0,
+     width = Ball.width,
+     height = Ball.height,
+  })
+  local color_sat_body = getSatBodyforRect(object)
+  --
+  local sat_ball = SAT.new_poly(
+     ball_sat_body.position,
+     math.rect_vertices(ball_sat_body.position, ball_sat_body.size, ball_sat_body.rot)
+  )
+  local sat_color = SAT.new_poly(
+     color_sat_body.position,
+     math.rect_vertices(color_sat_body.position, color_sat_body.size, color_sat_body.rot)
+  )
+  --
+  local collide, mtv_axis, mtv = SAT.is_colliding(sat_ball, sat_color, false)
+  --
+  if collide and Ball.is_colliding_with_enemy == false then
+    --
+    Ball.is_colliding_with_color = true
     --
     Ball.nested_color_stack[object.id] = object
     --
@@ -1159,16 +1220,35 @@ Ball.handleColorCollision = function(index, object, dt)
       -- table.insert(Ball.nested_color_stack, object)
       table.remove(levels[current_level].static_objects, index)
     end
+  -- not colliding with color
+  else
+    Ball.is_colliding_with_color = false
   end
 end
 
 Ball.handlePortalCollision = function(index, object, dt)
-  if checkCollision({
-    x = Ball.x + s_margin_x,
-    y = Ball.y + s_margin_y,
-    width = Ball.width,
-    height = Ball.height,
-  }, object) then
+  --
+  local ball_sat_body = getSatBodyforRect({
+     x = Ball.x + s_margin_x,
+     y = Ball.y + s_margin_y,
+     angle = 0,
+     width = Ball.width,
+     height = Ball.height,
+  })
+  local portal_sat_body = getSatBodyforRect(object)
+  --
+  local sat_ball = SAT.new_poly(
+     ball_sat_body.position,
+     math.rect_vertices(ball_sat_body.position, ball_sat_body.size, ball_sat_body.rot)
+  )
+  local sat_portal = SAT.new_poly(
+     portal_sat_body.position,
+     math.rect_vertices(portal_sat_body.position, portal_sat_body.size, portal_sat_body.rot)
+  )
+  --
+  local collide, mtv_axis, mtv = SAT.is_colliding(sat_ball, sat_portal, false)
+  --
+  if collide then
     local recipe = recipes[current_level]
     local s1, s2 = table.concat(Ball.color_stack, ''), table.concat(recipe)
     if s1 == s2 then
@@ -1178,10 +1258,9 @@ Ball.handlePortalCollision = function(index, object, dt)
       current_level = current_level + 1
       Ball.color_stack = {}
       Ball.nested_color_stack = {}
-      Ball.color = nil
+      Ball.current_color = nil
       -- save current new level table WAS BUG :d
       root_color_table = table.load('test-levels.lua')[current_level].static_objects
-      print_r(root_color_table)
       save_as_last_color_table(levels[current_level].static_objects)
       -- update gui
       Indicator.x = (current_level - 1) * 150 + 32
@@ -1410,13 +1489,13 @@ function checkIfIsCorrectColor(color)
   local possible_color_stack = (copy(Ball.color_stack))
   table.insert(possible_color_stack, color)
 
-  print('Before reverse')
-  print_r(possible_color_stack)
+  -- print('Before reverse')
+  -- print_r(possible_color_stack)
 
   local compare_recipe = lume.slice(recipe, 1, #possible_color_stack)
   local s1, s2 = table.concat(possible_color_stack, ''), table.concat(compare_recipe)
 
-  print(s1 .. ' ---- ' .. s2)
+  -- print(s1 .. ' ---- ' .. s2)
   if s2 ~= s1 then
     return false
   end
