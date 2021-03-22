@@ -34,7 +34,7 @@ CUSTOM_LEVELS_MENU.scroll_indicator = {}
 -- settings
 CUSTOM_LEVELS_MENU.mapScaleFactor = 0.5
 
-function CUSTOM_LEVELS_MENU.load()
+function CUSTOM_LEVELS_MENU.load(onBackPress, onLevelLoad, onNewLevel)
 end
 
 function CUSTOM_LEVELS_MENU.update(dt)

@@ -22,28 +22,24 @@ HIGH_SCORES_MENU.running_text_titles = {
 }
 
 -- fake high Scores
-HIGH_SCORES_MENU.scores = {
-  {
-    ['date'] = '12 Mar 2021 8:04 pm',
-    ['t_m'] = 5,
-    ['t_s'] = 30,
-    ['t_ms'] = 563
-  },
-  {
-    ['date'] = '15 Mar 2021 11:04 pm',
-    ['t_m'] = 6,
-    ['t_s'] = 50,
-    ['t_ms'] = 221
-  },
-  {
-    ['date'] = '12 May 2021 6:14 am',
-    ['t_m'] = 8,
-    ['t_s'] = 30,
-    ['t_ms'] = 120
-  }
-}
+HIGH_SCORES_MENU.scores = {}
+-- format
+-- {
+--   ['date'] = '12 Mar 2021 8:04 pm',
+--   ['t_m'] = 5,
+--   ['t_s'] = 30,
+--   ['t_ms'] = 563
+-- },
+
+HIGH_SCORES_MENU.onBackPress = {}
 
 function HIGH_SCORES_MENU.load(onBackPress)
+  HIGH_SCORES_MENU.scores = table.load('high-scores.lua') or {}
+  HIGH_SCORES_MENU.scores = lume.sort(HIGH_SCORES_MENU.scores, function(a, b)
+    return (a.t_m + a.t_s + a.t_ms*0.001) < (b.t_m + b.t_s + b.t_ms*0.001)
+  end)
+
+  HIGH_SCORES_MENU.onBackPress = onBackPress
 end
 
 function HIGH_SCORES_MENU.update(dt)
@@ -60,13 +56,15 @@ function HIGH_SCORES_MENU.draw()
   )
   --
   love.graphics.setFont(default_font)
+  local row = 1
+  local alt_index = 1
   for index, score in pairs(HIGH_SCORES_MENU.scores) do
     -- background rect
     love.graphics.setColor(1, 1, 1, 0.97)
     love.graphics.rectangle(
       'fill',
-      100,
-      150 + (index - 1) * 100,
+      100 + (row - 1) * 232,
+      150 + (alt_index - 1) * 100,
       196,
       66
     )
@@ -74,8 +72,8 @@ function HIGH_SCORES_MENU.draw()
     love.graphics.setColor(0, 0, 0, 1)
     HIGH_SCORES_MENU.drawTimer(
       {
-        116,
-        150 + (index - 1) * 100 + 16
+        116 + (row - 1) * 232,
+        150 + (alt_index - 1) * 100 + 16
       },
       score.t_ms,
       score.t_s,
@@ -84,19 +82,33 @@ function HIGH_SCORES_MENU.draw()
     love.graphics.setColor(0, 0, 0, 0.8)
     love.graphics.print(
       score.date,
-      116,
-      150 + (index - 1) * 100 + 36
+      116 + (row - 1) * 232,
+      150 + (alt_index - 1) * 100 + 36
     )
     -- index num on right
     love.graphics.print(
       "#" .. index,
-      270,
-      150 + (index - 1) * 100 + 24
+      270 + (row - 1) * 232,
+      150 + (alt_index - 1) * 100 + 24
     )
+
+    alt_index = alt_index + 1
+
+    -- row and y
+    if index%3 == 0 then
+      row = row + 1
+      alt_index = 1
+    end
   end
   --
   love.graphics.setFont(tv_font)
   drawRunningText(HIGH_SCORES_MENU.running_text_titles)
+end
+
+HIGH_SCORES_MENU.onKeyboardPress = function(key)
+  if key == 'escape' then
+    HIGH_SCORES_MENU.onBackPress()
+  end
 end
 
 -- private funcs

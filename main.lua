@@ -492,8 +492,16 @@ end
 function onPlayPress()
   game_state = 'play'
   current_level = 1
-  -- static objects ? TODO
-  print('plei')
+  lives = 9
+  levels = table.load('test-levels.lua')
+  root_color_table = table.load('test-levels.lua')[current_level].static_objects
+  t_m, t_s, t_ms = 0, 0, 0
+  save_as_last_color_table(levels[current_level].static_objects)
+  -- reset ball properties
+  Ball.current_color = nil
+  Ball.color_stack = {}
+  Ball.nested_color_stack = {}
+  print('plei ' .. game_state)
 end
 
 function onSettingsPress()
@@ -510,7 +518,7 @@ function onQuitPress()
   love.event.quit()
 end
 
-function onBackButtonPress()
+function onBackPress()
   print('back to main menu')
   game_state = 'menu'
 end
@@ -522,9 +530,10 @@ function love.load()
   math.randomseed(os.time())
   -- init other screens and modals
   MENU.load(onPlayPress, onQuitPress, onSettingsPress, onEditorPress)
-  GAME_OVER_MENU.load()
-  GAME_WON_MENU.load()
-  HIGH_SCORES_MENU.load()
+  GAME_OVER_MENU.load(onBackPress, onPlayPress, onSettingsPress)
+  GAME_WON_MENU.load(onBackPress, onPlayPress, onSettingsPress)
+  HIGH_SCORES_MENU.load(onBackPress)
+  CUSTOM_LEVELS_MENU.load(onBackPress, {}, {})
   -- init shaders
   initShaders()
   -- assets etc...
@@ -665,6 +674,8 @@ function love.keypressed(key, scancode, isrepeat)
     GAME_OVER_MENU.onKeyboardPress(key)
   elseif game_state == 'custom-levels' then
     CUSTOM_LEVELS_MENU.onKeyboardPress(key)
+  elseif game_state == 'high-scores' then
+    HIGH_SCORES_MENU.onKeyboardPress(key)
   end
 end
 
@@ -1264,6 +1275,10 @@ Ball.handlePortalCollision = function(index, object, dt)
       save_as_last_color_table(levels[current_level].static_objects)
       -- update gui
       Indicator.x = (current_level - 1) * 150 + 32
+
+      -- TESTING
+      saveScore(t_m, t_s, t_ms)
+      HIGH_SCORES_MENU.scores = table.load('high-scores.lua')
     end
   end
 end
@@ -1527,8 +1542,46 @@ function get_last_color_table()
 end
 
 -- high scores and stuff
-function saveScore()
-end
+local months = {
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec'
+}
 
-function getCurrentHighScore()
+local days = {
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday'
+}
+
+function saveScore(t_m, t_s, t_ms)
+  local date = os.date("%x") .. " " .. os.date("%X")
+
+  local new_score = {
+    ['t_m'] = t_m,
+    ['t_s'] = t_s,
+    ['t_ms'] = t_ms,
+    ['date'] = date,
+  }
+
+  local current_high_score_table = table.load('high-scores.lua') or {}
+  table.insert(current_high_score_table, new_score)
+  current_high_score_table = lume.sort(current_high_score_table, function(a, b)
+    return (a.t_m + a.t_s + a.t_ms*0.001) < (b.t_m + b.t_s + b.t_ms*0.001)
+  end)
+
+  table.save(current_high_score_table, 'high-scores.lua')
 end

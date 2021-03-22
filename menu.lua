@@ -40,17 +40,17 @@ MENU.running_text_titles = {
   {
     title = "This game is minimal",
     x = 0,
-    y = love.graphics.getHeight() - 56
+    y = love.graphics.getHeight() - 60
   },
   {
     title = "Colorful toys are wonderful things",
     x = 400,
-    y = love.graphics.getHeight() - 56
+    y = love.graphics.getHeight() - 60
   },
   {
     title = "Press play already",
     x = 900,
-    y = love.graphics.getHeight() - 56
+    y = love.graphics.getHeight() - 60
   }
 }
 MENU.running_text_index = 1
@@ -88,6 +88,7 @@ function MENU.draw()
     0
   )
   -- guis
+  love.graphics.setFont(default_font)
   for index = 1, #MENU.menu_buttons do
     local button = MENU.menu_buttons[index]
 
@@ -122,6 +123,7 @@ function MENU.draw()
   end
 
   -- running title
+  love.graphics.setFont(tv_font)
   for index, title_object in pairs(MENU.running_text_titles) do
     love.graphics.print(
       title_object.title,

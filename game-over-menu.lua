@@ -46,7 +46,10 @@ GAME_OVER_MENU.running_text_titles = {
   }
 }
 
-function GAME_OVER_MENU.load()
+function GAME_OVER_MENU.load(onBackPress, onPlay, onHighScores)
+  GAME_OVER_MENU.menu_buttons[1].onPress = onPlay
+  GAME_OVER_MENU.menu_buttons[2].onPress = onBackPress
+  GAME_OVER_MENU.menu_buttons[3].onPress = onHighScores
 end
 
 function GAME_OVER_MENU.update(dt)
