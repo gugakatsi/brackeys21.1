@@ -13,6 +13,7 @@ GAME_OVER_MENU = require 'game-over-menu'
 GAME_WON_MENU = require 'game-won-menu'
 HIGH_SCORES_MENU = require 'high-scores-menu'
 CUSTOM_LEVELS_MENU = require 'custom-levels-menu'
+EDITOR_MENU = require 'editor-menu'
 
 -- Separating axis theorem
 require 'SAT-utils'
@@ -24,6 +25,8 @@ local debug = false
 local angular_acceleration_mode = true
 
 local editor = false
+local editor_file_name = 'test-levels.lua'
+local custom_level_mode = false
 local edit_state = 'normal' -- normal, loading
 local editing_loaded_level = false
 local loaded_level_index = 1
@@ -118,7 +121,7 @@ local function saveLevel()
     table.insert(level.static_objects, v.object)
   end
 
-  local existing_levels = table.load('test-levels.lua') or {}
+  local existing_levels = table.load(editor_file_name) or {}
 
   if editing_loaded_level then
     existing_levels[loaded_level_index] = level
@@ -126,12 +129,15 @@ local function saveLevel()
     table.insert(existing_levels, level)
   end
 
-  table.save(existing_levels, 'test-levels.lua')
+  table.save(existing_levels, editor_file_name)
+
+  -- reset properties?
 end
 
 local function loadLevel(level_num)
-  print('loading level ' .. level_num)
-  local pure_objects = levels[level_num].static_objects
+  print('loading level ' .. level_num .. ' file: ' .. editor_file_name)
+  local existing_levels = table.load(editor_file_name) or {}
+  local pure_objects = exsiting_levels[level_num].static_objects
   local converted_objects = {}
 
   for k, v in pairs(pure_objects) do
@@ -241,6 +247,18 @@ local function onEditorKeyboardPress(key)
     if currentEditObject ~= nil then
       table.insert(editorObjects, currentEditObject)
       dismissEditorObject()
+    elseif currentEditObject == nil then
+      -- load prev state
+      if custom_level_mode then
+        game_state = 'custom-levels'
+      else
+        game_state = 'play'
+      end
+      -- reset stuff
+      custom_level_mode = false
+      editor = false
+      editing_loaded_level = false
+      editing_state = 'normal'
     end
   elseif key == 'delete' then
     if currentEditObject ~= nil then
@@ -254,6 +272,7 @@ local function onEditorKeyboardPress(key)
   -- menu objects
   if editing_state == 'normal' then
     if key == '1' then
+      print('please plase')
       setEditorObject(EnemySkeleton, love.mouse.getX(), love.mouse.getY())
     elseif key == '2' then
       setEditorObject(linearEnemySkeleton, love.mouse.getX(), love.mouse.getY())
@@ -489,19 +508,34 @@ local function initTweensAndTimers()
   end)
 end
 
-function onPlayPress()
-  game_state = 'play'
-  current_level = 1
-  lives = 9
-  levels = table.load('test-levels.lua')
-  root_color_table = table.load('test-levels.lua')[current_level].static_objects
-  t_m, t_s, t_ms = 0, 0, 0
-  save_as_last_color_table(levels[current_level].static_objects)
-  -- reset ball properties
-  Ball.current_color = nil
-  Ball.color_stack = {}
-  Ball.nested_color_stack = {}
-  print('plei ' .. game_state)
+function onPlayPress(index, custom)
+  if custom then
+    game_state = 'play'
+    current_level = index
+    lives = 9
+    levels = table.load('custom-levels.lua')
+    root_color_table = table.load('custom-levels.lua')[current_level].static_objects
+    t_m, t_s, t_ms = 0, 0, 0
+    save_as_last_color_table(levels[current_level].static_objects)
+    -- reset ball properties
+    Ball.current_color = nil
+    Ball.color_stack = {}
+    Ball.nested_color_stack = {}
+    print('plei custom' .. game_state)
+  else
+    game_state = 'play'
+    current_level = 1
+    lives = 9
+    levels = table.load('test-levels.lua')
+    root_color_table = table.load('test-levels.lua')[current_level].static_objects
+    t_m, t_s, t_ms = 0, 0, 0
+    save_as_last_color_table(levels[current_level].static_objects)
+    -- reset ball properties
+    Ball.current_color = nil
+    Ball.color_stack = {}
+    Ball.nested_color_stack = {}
+    print('plei ' .. game_state)
+  end
 end
 
 function onSettingsPress()
@@ -512,6 +546,29 @@ end
 function onEditorPress()
   print('editor')
   game_state = 'custom-levels'
+end
+
+function onEditMapPress(map, premade)
+  --
+  editor = true
+  editing_state = 'normal'
+  custom_level_mode = not premade
+  --
+  if premade then
+    editor_file_name = 'test-levels.lua'
+  else
+    editor_file_name = 'custom-levels.lua'
+  end
+  --
+  if map ~= nil then
+    editing_loaded_level = true
+    loadLevel(map)
+  end
+end
+
+function onNewOrLoadedCustomMap(map)
+  onEditMapPress(map, false)
+  game_state = 'play'
 end
 
 function onQuitPress()
@@ -533,7 +590,8 @@ function love.load()
   GAME_OVER_MENU.load(onBackPress, onPlayPress, onSettingsPress)
   GAME_WON_MENU.load(onBackPress, onPlayPress, onSettingsPress)
   HIGH_SCORES_MENU.load(onBackPress)
-  CUSTOM_LEVELS_MENU.load(onBackPress, {}, {})
+  CUSTOM_LEVELS_MENU.load(onBackPress, onPlayPress, onNewOrLoadedCustomMap)
+  EDITOR_MENU.load()
   -- init shaders
   initShaders()
   -- assets etc...
@@ -620,6 +678,10 @@ function love.draw()
       drawPlayerLives(lives)
       drawPlayerTimer(t_ms, t_s, t_m)
       drawRunningText(titles)
+      -- test
+      if editor then
+        EDITOR_MENU.draw()
+      end
     end)
   elseif game_state == 'menu' then
     effect(function()
@@ -660,6 +722,10 @@ end
 function love.keypressed(key, scancode, isrepeat)
   if key == 'e' then
     editor = not editor
+    --
+    -- if editor then
+    --   onEditorPress(nil, custom_level_mode)
+    -- end
   end
 
   if not editor then
@@ -1263,22 +1329,24 @@ Ball.handlePortalCollision = function(index, object, dt)
     local recipe = recipes[current_level]
     local s1, s2 = table.concat(Ball.color_stack, ''), table.concat(recipe)
     if s1 == s2 then
-      -- game_state = 'won'
-      powerup_sound:play()
-      --
-      current_level = current_level + 1
-      Ball.color_stack = {}
-      Ball.nested_color_stack = {}
-      Ball.current_color = nil
-      -- save current new level table WAS BUG :d
-      root_color_table = table.load('test-levels.lua')[current_level].static_objects
-      save_as_last_color_table(levels[current_level].static_objects)
-      -- update gui
-      Indicator.x = (current_level - 1) * 150 + 32
-
-      -- TESTING
-      saveScore(t_m, t_s, t_ms)
-      HIGH_SCORES_MENU.scores = table.load('high-scores.lua')
+      if current_level == 6 then
+        saveScore(t_m, t_s, t_ms)
+        HIGH_SCORES_MENU.scores = table.load('high-scores.lua')
+        --
+        game_state = 'game-won'
+      else
+        powerup_sound:play()
+        --
+        current_level = current_level + 1
+        Ball.color_stack = {}
+        Ball.nested_color_stack = {}
+        Ball.current_color = nil
+        -- save current new level table WAS BUG :d
+        root_color_table = table.load('test-levels.lua')[current_level].static_objects
+        save_as_last_color_table(levels[current_level].static_objects)
+        -- update gui
+        Indicator.x = (current_level - 1) * 150 + 32
+      end
     end
   end
 end

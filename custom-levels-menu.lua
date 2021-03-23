@@ -27,14 +27,22 @@ CUSTOM_LEVELS_MENU.hint_buttons = {
 }
 
 CUSTOM_LEVELS_MENU.selector = {}
-CUSTOM_LEVELS_MENU.selector.index = 5
+CUSTOM_LEVELS_MENU.selector.index = 1
 
 CUSTOM_LEVELS_MENU.scroll_indicator = {}
 
 -- settings
 CUSTOM_LEVELS_MENU.mapScaleFactor = 0.5
 
-function CUSTOM_LEVELS_MENU.load(onBackPress, onLevelLoad, onNewLevel)
+-- events
+CUSTOM_LEVELS_MENU.onBackPress = {}
+CUSTOM_LEVELS_MENU.onPlayPress = {}
+CUSTOM_LEVELS_MENU.onNewOrLoadedCustomMap = {}
+
+function CUSTOM_LEVELS_MENU.load(onBackPress, onPlayPress, onNewOrLoadedCustomMap)
+  CUSTOM_LEVELS_MENU.onBackPress = onBackPress
+  CUSTOM_LEVELS_MENU.onPlayPress = onPlayPress
+  CUSTOM_LEVELS_MENU.onNewOrLoadedCustomMap = onNewOrLoadedCustomMap
 end
 
 function CUSTOM_LEVELS_MENU.update(dt)
@@ -55,7 +63,7 @@ function CUSTOM_LEVELS_MENU.draw()
   -- levels
   local row = 1
   local alt_index = 1
-  for index, level in pairs(levels) do
+  for index, level in pairs(table.load('custom-levels.lua') or {}) do
     -- draw box
     love.graphics.draw(
       gravity_box_sprite,
@@ -73,7 +81,7 @@ function CUSTOM_LEVELS_MENU.draw()
         100 + (alt_index - 1) * 156,
         166 + (row - 1) * 166
       },
-      levels[index]
+      table.load('custom-levels.lua')[index]
     )
     -- draw minus scaled map
     alt_index = alt_index + 1
@@ -84,7 +92,7 @@ function CUSTOM_LEVELS_MENU.draw()
   end
 end
 
-function CUSTOM_LEVELS_MENU.onKeyboardPress(key)
+CUSTOM_LEVELS_MENU.onKeyboardPress = function(key)
   -- scrolling
   if key == 'up' then
 
@@ -95,23 +103,32 @@ function CUSTOM_LEVELS_MENU.onKeyboardPress(key)
   if key == 'left' and CUSTOM_LEVELS_MENU.selector.index > 0 then
     CUSTOM_LEVELS_MENU.selector.index = CUSTOM_LEVELS_MENU.selector.index - 1
   elseif key == 'right' then
-    CUSTOM_LEVELS_MENU.selector.index = (CUSTOM_LEVELS_MENU.selector.index + 1) % #levels
+    CUSTOM_LEVELS_MENU.selector.index = (CUSTOM_LEVELS_MENU.selector.index + 1) % (#levels + 1)
   end
   -- editing level , go back ...
   if key == 'esc' then
-
+    CUSTOM_LEVELS_MENU.onBackPress()
   elseif key == 'delete' then
+    -- TODO delete level
+  end
+  -- play TODO
+  if key == 'p' then
+    CUSTOM_LEVELS_MENU.onPlayPress(CUSTOM_LEVELS_MENU.selector.index, true)
+    --CUSTOM_LEVELS_MENU.onNewOrLoadedCustomMap(CUSTOM_LEVELS_MENU.selector.index)
+  end
 
-  elseif key == 'e' then
-
+  -- new map
+  if key == 'n' then
+    CUSTOM_LEVELS_MENU.onNewOrLoadedCustomMap(nil)
   end
 end
 
 -- private funcs
+
 CUSTOM_LEVELS_MENU.drawIndicator = function(indicator)
   local x, y = 0, 0
   local alt_index = indicator.index
-  local row = math.floor(indicator.index/4)
+  local row = math.floor(indicator.index/5)
   if row >= 1 then alt_index = alt_index - (row*4) end
   --
   x = 100 + (alt_index - 1) * 156
@@ -130,6 +147,7 @@ CUSTOM_LEVELS_MENU.drawIndicator = function(indicator)
 end
 
 CUSTOM_LEVELS_MENU.drawHintButtons = function(hint_buttons)
+  love.graphics.setFont(default_font)
   for index, button in pairs(hint_buttons) do
     -- rect
     love.graphics.setColor(1, 1, 1, 0.97)
