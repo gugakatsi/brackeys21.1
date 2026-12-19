@@ -1,5 +1,7 @@
 [README.md](https://github.com/user-attachments/files/36591415/README.md)# Brackeys 2021.1 — Gravity Puzzle
 
+https://youtu.be/RjpIDTtcwNA
+
 A physics-inspired puzzle game developed in Lua with LÖVE2D for the Brackeys 2021.1 game jam.
 
 Instead of controlling the player directly, you rotate the environment to change the direction of gravity. Collect colors in the correct sequence, avoid moving obstacles and reach the portal to complete each level.
